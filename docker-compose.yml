@@ -1,0 +1,45 @@
+# The two self-hosted map services the EcoRide backend needs for Jordan.
+#   OSRM      -> routes, distance, duration   http://localhost:5000
+#   Nominatim -> address search / geocoding   http://localhost:8080
+# Step by step instructions: README.md, section "Map services".
+
+services:
+  # --- OSRM one-time data preparation (run with: docker compose --profile setup run --rm osrm-prepare) ---
+  osrm-prepare:
+    profiles: ["setup"]
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    volumes:
+      - ./maps:/data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        osrm-extract -p /opt/car.lua /data/jordan-latest.osm.pbf &&
+        osrm-partition /data/jordan-latest.osrm &&
+        osrm-customize /data/jordan-latest.osrm
+
+  jordan-osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: jordan-osrm
+    command: osrm-routed --algorithm mld /data/jordan-latest.osrm
+    volumes:
+      - ./maps:/data
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  jordan-nominatim:
+    image: mediagis/nominatim:4.4
+    container_name: jordan-nominatim
+    environment:
+      PBF_URL: https://download.geofabrik.de/asia/jordan-latest.osm.pbf
+      REPLICATION_URL: https://download.geofabrik.de/asia/jordan-updates/
+      NOMINATIM_PASSWORD: ecoride-nominatim
+    volumes:
+      - nominatim-data:/var/lib/postgresql/14/main
+    ports:
+      - "8080:8080"
+    shm_size: 1gb
+    restart: unless-stopped
+
+volumes:
+  nominatim-data:

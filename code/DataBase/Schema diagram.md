@@ -1,0 +1,196 @@
+erDiagram
+	direction LR
+	user {
+		INT id  ""  
+		VARCHAR(100) full_name  ""  
+		VARCHAR(20) phone  ""  
+		CHAR(60) password_hash  ""  
+		VARCHAR(255) photo_path  ""  
+		ENUM status  ""  
+		ENUM last_mode  ""  
+		DECIMAL wallet_balance  ""  
+		DECIMAL held_balance  ""  
+		TINYINT failed_logins  ""  
+		INT token_version  ""  
+		VARCHAR(255) device_token  ""  
+		DATETIME created_at  ""  
+	}
+
+	otp_code {
+		INT id  ""  
+		VARCHAR(20) phone  ""  
+		ENUM purpose  ""  
+		CHAR(60) code_hash  ""  
+		TINYINT attempts  ""  
+		DATETIME expires_at  ""  
+		DATETIME created_at  ""  
+	}
+
+	driver_profile {
+		INT user_id  ""  
+		ENUM driver_status  ""  
+		VARCHAR(15) plate_number  ""  
+		VARCHAR(60) vehicle_model  ""  
+		VARCHAR(30) vehicle_color  ""  
+		ENUM vehicle_type  ""  
+		TINYINT seat_capacity  ""  
+		DATE reverification_date  ""  
+		JSON pending_vehicle  ""  
+	}
+
+	driver_document {
+		INT id  ""  
+		INT driver_id  ""  
+		ENUM type  ""  
+		VARCHAR(255) file_path  ""  
+		DATE expiry_date  ""  
+		ENUM status  ""  
+		INT reviewed_by  ""  
+		VARCHAR(255) reject_reason  ""  
+		DATETIME submitted_at  ""  
+	}
+
+	ride {
+		INT id  ""  
+		INT driver_id  ""  
+		VARCHAR(255) start_address  ""  
+		POINT start_point  ""  
+		VARCHAR(255) end_address  ""  
+		POINT end_point  ""  
+		LINESTRING route  ""  
+		JSON stops  ""  
+		DATETIME departure_at  ""  
+		SMALLINT est_duration_min  ""  
+		DECIMAL rate_per_km  ""  
+		ENUM vehicle_type  ""  
+		TINYINT seats_total  ""  
+		TINYINT seats_available  ""  
+		DECIMAL actual_km  ""  
+		ENUM status  ""  
+		DATETIME started_at  ""  
+		DATETIME ended_at  ""  
+		ENUM ended_by  ""  
+		ENUM cancelled_by  ""  
+		VARCHAR(100) cancel_reason  ""  
+		DATETIME cancelled_at  ""  
+	}
+
+	booking {
+		INT id  ""  
+		INT ride_id  ""  
+		INT passenger_id  ""  
+		VARCHAR(255) pickup_address  ""  
+		POINT pickup_point  ""  
+		VARCHAR(255) dropoff_address  ""  
+		POINT dropoff_point  ""  
+		DECIMAL planned_km  ""  
+		ENUM payment_method  ""  
+		ENUM status  ""  
+		ENUM cancelled_by  ""  
+		VARCHAR(100) reason_code  ""  
+		DATETIME requested_at  ""  
+		DATETIME accepted_at  ""  
+		DATETIME cancelled_at  ""  
+		DATETIME arrived_at  ""  
+		POINT arrived_point  ""  
+		DECIMAL km_at_pickup  ""  
+		DECIMAL km_at_dropoff  ""  
+		DATETIME completed_at  ""  
+		DECIMAL fare  ""  
+		ENUM payment_status  ""  
+		DATETIME passenger_cash_confirmed_at  ""  
+		DATETIME driver_cash_confirmed_at  ""  
+		TINYINT rating_for_driver  ""  
+		VARCHAR(500) review_for_driver  ""  
+		TINYINT rating_for_passenger  ""  
+		VARCHAR(500) review_for_passenger  ""  
+	}
+
+	message {
+		INT id  ""  
+		INT booking_id  ""  
+		INT sender_id  ""  
+		VARCHAR(1000) body  ""  
+		DATETIME sent_at  ""  
+	}
+
+	wallet_transaction {
+		INT id  ""  
+		INT user_id  ""  
+		INT ride_id  ""  
+		INT booking_id  ""  
+		ENUM type  ""  
+		DECIMAL amount  ""  
+		ENUM status  ""  
+		VARCHAR(50) cliq_reference  ""  
+		DATETIME cliq_transfer_at  ""  
+		VARCHAR(255) proof_path  ""  
+		VARCHAR(150) payout_name  ""  
+		VARCHAR(50) payout_alias  ""  
+		INT reverses_id  ""  
+		INT processed_by  ""  
+		VARCHAR(255) note  ""  
+		DATETIME created_at  ""  
+	}
+
+	support_ticket {
+		INT id  ""  
+		INT user_id  ""  
+		INT ride_id  ""  
+		INT booking_id  ""  
+		ENUM category  ""  
+		ENUM priority  ""  
+		TEXT description  ""  
+		VARCHAR(255) evidence_path  ""  
+		POINT location  ""  
+		ENUM status  ""  
+		INT merged_into_id  ""  
+		INT resolved_by  ""  
+		VARCHAR(1000) resolution  ""  
+		DATETIME created_at  ""  
+	}
+
+	admin {
+		INT id  ""  
+		VARCHAR(100) full_name  ""  
+		VARCHAR(50) username  ""  
+		CHAR(60) password_hash  ""  
+		ENUM role  ""  
+		BOOLEAN is_active  ""  
+		INT token_version  ""  
+	}
+
+	audit_log {
+		BIGINT id  ""  
+		INT admin_id  ""  
+		VARCHAR(50) action  ""  
+		VARCHAR(30) target_type  ""  
+		INT target_id  ""  
+		VARCHAR(500) reason  ""  
+		DATETIME created_at  ""  
+	}
+
+	setting {
+		VARCHAR(50) setting_key  ""  
+		VARCHAR(100) setting_value  ""  
+	}
+
+	user||--o|driver_profile:"becomes"
+	driver_profile||--|{driver_document:"submits"
+	driver_profile||--o{ride:"offers"
+	ride||--o{booking:"receives"
+	user||--o{booking:"books"
+	booking||--o{message:"chat"
+	user||--o{message:"sends"
+	user||--o{wallet_transaction:"owns"
+	ride|o--o{wallet_transaction:"commission for"
+	booking|o--o{wallet_transaction:"generates"
+	wallet_transaction|o--o|wallet_transaction:"reverses"
+	user||--o{support_ticket:"submits"
+	ride|o--o{support_ticket:"about"
+	booking|o--o{support_ticket:"about"
+	support_ticket|o--o{support_ticket:"merged into"
+	admin|o--o{driver_document:"reviews"
+	admin|o--o{wallet_transaction:"processes"
+	admin|o--o{support_ticket:"resolves"
+	admin||--o{audit_log:"records"

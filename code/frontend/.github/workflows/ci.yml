@@ -1,0 +1,24 @@
+# Integration roadmap Part I-5: the checks that need no server, on every push and pull request.
+# The live tests (npm run test:live) and the contract checks against the backend (S11, S12, npm run api:check) need the
+# backend checkout and MySQL, so they run on a developer machine, not here (S11 and S12 skip without code/backend).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:smoke
+      - run: npm run perf

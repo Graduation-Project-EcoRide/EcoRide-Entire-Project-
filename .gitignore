@@ -1,0 +1,26 @@
+# Secrets and local files
+.env
+.env.*
+!.env.example
+firebase-service-account.json
+desktop.ini
+~$*.docx
+
+# Dependencies and build output
+node_modules/
+coverage/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.log
+
+# Backend runtime files
+code/backend/storage/
+code/backend/load/tokens.json
+code/backend/load/summary.json
+code/backend/load/last-run.txt
+
+# Downloaded map data (see docker-compose.yml)
+maps/

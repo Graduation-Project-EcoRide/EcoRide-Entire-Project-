@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "EcoRide",
+    "slug": "ecoride-mobile",
+    "scheme": "ecoride",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ecoride.mobile"
+    },
+    "android": {
+      "package": "com.ecoride.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#98FB98"
+      }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "EcoRide needs access to your photos to set your profile picture."
+        }
+      ],
+      "expo-image",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+android/
+ios/
+perf/out/
