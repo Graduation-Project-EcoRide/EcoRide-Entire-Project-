@@ -96,7 +96,9 @@ describe("A. Authentication", () => {
     await startApp(lang);
     await login(t);
     expect(isAt.home(t)).toBe(true);
-    expect(hasText("Maya")).toBe(true);
+    // the backend's user: its name is on Settings (Home has no greeting)
+    await openTab(tabs.settings(t));
+    expect(hasText("Maya Al-Salem")).toBe(true);
     expect(mockApi.calls("POST /auth/login")[0]?.body).toEqual({ phone: "+962790000000", password: "abc123" });
     expect(await SecureStore.getItemAsync("ecoride.userToken")).toBe("test-token");
   });
@@ -203,7 +205,8 @@ describe("A. Authentication", () => {
     await press(t("Verify", "تحقق"));
     expect(mockApi.calls("POST /auth/register/verify")[0]?.body).toEqual({ phone: "+962791112222", code: "12345" });
     expect(isAt.home(t)).toBe(true);
-    expect(hasText("Lina")).toBe(true);
+    await openTab(tabs.settings(t));
+    expect(hasText("Lina Haddad")).toBe(true);
     expect(await SecureStore.getItemAsync("ecoride.userToken")).toBe("test-token");
   });
 

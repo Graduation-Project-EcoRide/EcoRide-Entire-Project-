@@ -11,10 +11,10 @@ The owner asked for a cleaner driver experience and left the design decisions to
 
 ## Decisions (Claude, as asked)
 
-- **Driver only.** The passenger's screens, tab bar (with its Map tab) and Settings row stay as they are.
+- **Driver only** at the time. Since 2026-12-17 the passenger follows the same pattern, adapted to the passenger: [PASSENGER_UI_PLAN.md](PASSENGER_UI_PLAN.md). That rework also made Messages a real tab for the driver (no back arrow) and gave the map picker the role's colour (still teal for the driver).
 - **Create ride button:** a pill-shaped "extended FAB" style button (Material 3): a large stadium shape in the driver's teal, a white circle with a "+" on the leading side, a title and a one-line hint, and a soft shadow. Inline under the balance, not floating over the tab bar (Material advises against a FAB above a bottom bar).
 - **Activity tab** (name from the common ride-app pattern, e.g. Uber's "Activity"): a header, "Waiting for your rating" (the trips not rated yet, rated inline), then the rides you drove (the old driver history). A past ride opens My ride, which already shows each passenger's rating.
-- **The active ride gets its own screen.** The Map tab was where an in-progress ride lived (GPS, passenger steps, End ride). It moves to a stack screen `activeRide`, opened from Start ride, from My ride ("Open the active ride"), and from a banner at the top of Driver home while a ride is in progress. The driver's "next ride" map preview is dropped: My ride already shows the ride's map.
+- **The active ride gets its own screen.** The Map tab was where an in-progress ride lived (GPS, passenger steps, End ride). It moves to a stack screen `activeRide`, opened from Start ride, from My ride ("Open the active ride"), and from the Open button of the ride-in-progress card in My rides on Driver home (there is no banner). The driver's "next ride" map preview is dropped: My ride already shows the ride's map.
 - **Rating after the trip:** when a ride has ended, the active-ride screen offers a rating for every passenger whose fare is paid (the backend allows a rating only after payment). Cash fares are rated later from Activity or My ride.
 - **Trip notifications** (departure soon, end-ride prompt, ...) open My ride for the driver instead of the Map tab.
 

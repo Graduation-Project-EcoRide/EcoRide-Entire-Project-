@@ -3043,6 +3043,14 @@ paths:
         the drop-off, in that order, leaving at least 60 minutes from now, with the soonest first. Your own rides are left out. `fareRange` is the
         estimate for your own part of the route (FR21). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
         on the same route within the next 7 days.
+
+        F55, the wider search: when nothing matches that day, `nearby` has up to 20 more rides that go your way (the point of the route nearest
+        your pickup comes before the one nearest your drop-off), in this order: routes that pass near your pickup (`matchType` `pickup`), then
+        near your drop-off (`dropoff`), then the closest other routes (`route`), the shorter walk first. They are the rides of that day, or of
+        the next 7 days when that day has none going your way. Rides going the other way are never offered. Each item has `meetPickup` and
+        `meetDropoff`, the points of the route nearest your own: request a `nearby` ride with those points (and their addresses) as the
+        pickup and drop-off, because the request still needs both points within the match radius of the route. `nearby` is empty when
+        `rides` is not.
       security: [{ userBearer: [] }]
       parameters:
         - { name: pickupLng, in: query, required: true, schema: { type: number } }
@@ -3061,13 +3069,17 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [rides, alternativeTimes]
+                    required: [rides, alternativeTimes, nearby]
                     properties:
                       rides:
                         type: array
                         items: { $ref: '#/components/schemas/SearchItem' }
                       alternativeTimes:
                         type: array
+                        items: { $ref: '#/components/schemas/SearchItem' }
+                      nearby:
+                        type: array
+                        description: F55, the wider search; see above
                         items: { $ref: '#/components/schemas/SearchItem' }
               example:
                 data:
@@ -3095,7 +3107,11 @@ paths:
                       fareRange:
                         min: "12.50"
                         max: "12.50"
+                      matchType: exact
+                      meetPickup: { lng: 35.9066, lat: 31.964 }
+                      meetDropoff: { lng: 35.895, lat: 31.99 }
                   alternativeTimes: []
+                  nearby: []
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422':
@@ -7033,7 +7049,7 @@ components:
             count: { type: integer }
     SearchItem:
       type: object
-      required: [rideId, departureAt, estArrivalAt, seatsAvailable, startAddress, endAddress, driver, vehicle, pickupDistanceM, dropoffDistanceM, segmentKm, fareRange]
+      required: [rideId, departureAt, estArrivalAt, seatsAvailable, startAddress, endAddress, driver, vehicle, pickupDistanceM, dropoffDistanceM, segmentKm, fareRange, matchType, meetPickup, meetDropoff]
       properties:
         rideId: { type: integer }
         departureAt: { type: string, format: date-time }
@@ -7056,6 +7072,20 @@ components:
           properties:
             min: { $ref: '#/components/schemas/Money' }
             max: { $ref: '#/components/schemas/Money' }
+        matchType:
+          type: string
+          enum: [exact, pickup, dropoff, route]
+          description: 'F55: exact (near both of your points), or the tier of the wider search: near your pickup, near your drop-off, or a close route'
+        meetPickup:
+          type: object
+          required: [lng, lat]
+          description: The point of the route nearest your pickup (where you meet the ride); request a non-exact ride from here
+          properties: { lng: { type: number }, lat: { type: number } }
+        meetDropoff:
+          type: object
+          required: [lng, lat]
+          description: The point of the route nearest your drop-off (where you leave the ride)
+          properties: { lng: { type: number }, lat: { type: number } }
     Booking:
       type: object
       required: [id, rideId, status, paymentMethod, pickup, dropoff, plannedKm, fareRange, requestedAt, ride, rating]

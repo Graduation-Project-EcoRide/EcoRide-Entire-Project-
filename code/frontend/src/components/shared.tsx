@@ -5,15 +5,7 @@ import { useLocale } from "../i18n/LocaleContext";
 import { useAccent } from "../state/SessionContext";
 import { palette, radius, type Tone } from "../theme";
 import { Card, Txt } from "./primitives";
-import { greetingPeriod } from "../utils";
 import { shared } from "./sharedStyles";
-
-/** The greeting for the Jordan time of day, for the top of both home screens (UC-ER-02 opens Home; DI-13). */
-export function useGreeting() {
-  const { tr } = useLocale();
-  const period = greetingPeriod(new Date());
-  return period === "morning" ? tr("Good morning,", "صباح الخير،") : period === "afternoon" ? tr("Good afternoon,", "مساء الخير،") : tr("Good evening,", "مساء الخير،");
-}
 
 export function AppIcon({
   name,

@@ -1,8 +1,8 @@
 import { TripMap } from "../passenger/TripMap";
 
 /**
- * The passenger's Map tab: the trip map. The driver has no Map tab (docs/DRIVER_UI_PLAN.md): the ride in progress is the
- * `activeRide` screen and a ride's route is on My ride.
+ * The passenger's trip map, a stack screen (`map`, "Your trip") opened from Home, Booking and the trip notifications. Neither
+ * role has a Map tab any more (docs/PASSENGER_UI_PLAN.md): the driver's ride in progress is the `activeRide` screen.
  */
 export function MapScreen() {
   return <TripMap />;

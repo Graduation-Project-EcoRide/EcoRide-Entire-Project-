@@ -2,6 +2,21 @@
 
 Everything that must be checked on a phone or an emulator because Jest cannot (layout, keyboards, hardware Back, screen readers, startup and speed). The former device files are joined here: the integration final pass first, then the combined final pass of the refactoring, then the running list and the Android checklist. The integration phases record their own device checks in [INTEGRATION_ROADMAP.md](INTEGRATION_ROADMAP.md).
 
+## Passenger UI rework (2026-12-17)
+
+The passenger screens of [PASSENGER_UI_PLAN.md](PASSENGER_UI_PLAN.md). **Android emulator (Pixel 8, Expo Go, the agent)**, English, against the backend on `ecoride_test` with the real OSRM and Nominatim: done for the rows marked pass. The other columns are for the owner and a teammate. The older rows below that name the Rides or Map tab, the greeting or Ride history describe the app before this rework.
+
+| # | Flow | Emulator EN | Emulator AR | iPhone | Notes |
+|---|---|---|---|---|---|
+| PU1 | Home: the balance, the pill-shaped green Find a ride button, My bookings; no greeting; tabs Home, Messages, Activity, Settings | pass | | | |
+| PU2 | Find a ride: the pick-up on the full-screen map in green (the address of the center, Confirm waits for it), then the drop-off (the place search found University of Jordan) | pass | | | the emulator needs a second tap on Confirm when the address arrives late |
+| PU3 | Find a ride screen: both pins and the road route, "Your trip: 10.5 km · 14 min", the day, Search rides, "No rides found" for today | pass | | | |
+| PU4 | Find a ride: the pick-up's edit icon opens the picker and Confirm returns to Find a ride with the results kept | pass | | | |
+| PU5 | Messages: Drivers and Requests sections in green | pass | | | |
+| PU6 | Activity: "Waiting for your rating" with a real pending rating, then "Your trips" | pass | | | |
+| PU7 | A trip under way: its card on Home is tinted green with "Open the trip" | pass | | | Sara (`0791000003`) on board of the seeded ride in progress |
+| PU8 | The wider search (F55): Abdali → Sweileh today has no exact ride; the seeded ride of tomorrow is offered under "Other rides close to your route" (1.2 km from the pick-up · 4.0 km from the drop-off); its details name where to board and get off | pass | | | the request itself is covered by the backend test b15 F55 and the smoke test C20 |
+
 ## Integration final pass (integration Phase 12, 2026-12-13)
 
 The device pass of the connected app. **Android emulator (Pixel 8, Expo Go, the agent):** done for the rows below, against the backend on `ecoride_test`. **iPhone (the owner) and a physical Android phone (a teammate):** to do with this table; the rows of "Final device pass (Phase 6)" above that are still empty apply to the connected app unchanged (RTL, keyboards, hardware Back, screen readers, startup, the measurements D1 to D9).
@@ -11,7 +26,7 @@ The device pass of the connected app. **Android emulator (Pixel 8, Expo Go, the 
 | P1 | Start with a stored session: the home of the last mode, read from the server (driver: wallet, ratings prompt, my rides) | pass | | | |
 | P2 | Map tiles through the backend tile proxy (DI-37) | pass | | | OpenStreetMap tiles, the route line, the pins and the credit |
 | P3 | Driver, ride in progress: the Map tab shows Active ride; the GPS asks for location ("all the time" opens Android's settings page, as Android requires) | pass | | | Expo Go: foreground only (DI-34) |
-| P4 | SOS (driver): confirmation, the dialler opens with 911 (not called), "EcoRide Support was alerted.", the SOS is listed as a request | pass | | | SF1, SF3 |
+| P4 | (removed 2026-12-17: the app has no SOS button and no call-the-police shortcut) | n/a | | | |
 | P5 | Help and support: a payment request with an image from Downloads: "Request #8 received", listed under My requests, TICKET_RECEIVED in the bell | pass | | | SF6 |
 | P6 | Open the request; Support resolves it (admin API): Resolved and the answer appear without leaving the screen | pass | | | SF7 |
 | P7 | Help and support and My requests in Arabic: mirrored layout, the categories and the statuses translated | | pass | | |
@@ -263,7 +278,7 @@ Result column: `P` pass, `F` fail, `-` not applicable. Put anything odd in Notes
 | 1.4 | Login > Forgot password, press Back | Login | | | |
 | 1.5 | Forgot > OTP, press Back | Forgot (phone step) | | | |
 | 1.6 | Login > Forgot password > OTP > Verify (new-password step), press Back | **Login, never Home** | | | |
-| 1.7 | Log in. On Home, Rides, Map and Settings (the root screens), press Back | The app closes | | | |
+| 1.7 | Log in. On Home, Messages, Activity and Settings (the root screens), press Back | The app closes | | | |
 | 1.8 | Settings > Help & support (or Wallet, History, Profile), press Back | Back to Settings; the app stays open | | | |
 | 1.9 | Settings > Log out (dialog open), press Back | The dialog closes; still on Settings | | | |
 | 1.10 | Log in. Settings > Password & security > Change password > Continue > OTP > Verify (new-password step), press Back | **Security** (not Login). Press Back again: Settings | | | |
@@ -298,7 +313,7 @@ Switch to Arabic and check each item. Correct means mirrored **once**.
 |---|---|---|---|---|
 | I1 | Header: back arrow position | Arrow on the right, bell on the left | | |
 | I2 | Bottom tab bar order | First tab (Home) on the right | | |
-| I3 | Home greeting row | Greeting on the right, bell on the left | | |
+| I3 | Home's Find a ride row | The search circle on the right, the arrow on the left | | |
 | I4 | Ride card: avatar and chip | Avatar on the right, chip on the left | | |
 | I5 | Settings row: icon, text, chevron | Icon on the right, chevron (pointing left) on the left | | |
 | I6 | Auth header: title and back arrow | Title right-aligned, back arrow on the right | | |

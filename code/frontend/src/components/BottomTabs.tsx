@@ -30,11 +30,12 @@ export function BottomTabs({
       ]
     : [
         { id: "home", label: "Home", labelAr: "الرئيسية", icon: "home-outline", activeIcon: "home" },
-        { id: "rides", label: "Rides", labelAr: "الرحلات", icon: "car-outline", activeIcon: "car" },
-        { id: "map", label: "Map", labelAr: "الخريطة", icon: "map-outline", activeIcon: "map" },
+        { id: "chat", label: "Messages", labelAr: "الرسائل", icon: "chatbubble-outline", activeIcon: "chatbubble" },
+        { id: "activity", label: "Activity", labelAr: "النشاط", icon: "time-outline", activeIcon: "time" },
         { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
       ];
 
+  // the same four tabs for both roles (docs/PASSENGER_UI_PLAN.md); only Home differs
   // the active tab: mint with green for the passenger, teal with white for the driver (design/stitch-mockups)
   const accent = ACCENTS[driver ? "teal" : "green"];
   return (

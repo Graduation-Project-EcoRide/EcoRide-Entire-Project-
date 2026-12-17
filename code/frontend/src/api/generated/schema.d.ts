@@ -1307,6 +1307,14 @@ export interface paths {
          *     the drop-off, in that order, leaving at least 60 minutes from now, with the soonest first. Your own rides are left out. `fareRange` is the
          *     estimate for your own part of the route (FR21). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
          *     on the same route within the next 7 days.
+         *
+         *     F55, the wider search: when nothing matches that day, `nearby` has up to 20 more rides that go your way (the point of the route nearest
+         *     your pickup comes before the one nearest your drop-off), in this order: routes that pass near your pickup (`matchType` `pickup`), then
+         *     near your drop-off (`dropoff`), then the closest other routes (`route`), the shorter walk first. They are the rides of that day, or of
+         *     the next 7 days when that day has none going your way. Rides going the other way are never offered. Each item has `meetPickup` and
+         *     `meetDropoff`, the points of the route nearest your own: request a `nearby` ride with those points (and their addresses) as the
+         *     pickup and drop-off, because the request still needs both points within the match radius of the route. `nearby` is empty when
+         *     `rides` is not.
          */
         get: operations["searchRides"];
         put?: never;
@@ -2580,6 +2588,21 @@ export interface components {
             fareRange: {
                 min?: components["schemas"]["Money"];
                 max?: components["schemas"]["Money"];
+            };
+            /**
+             * @description F55: exact (near both of your points), or the tier of the wider search: near your pickup, near your drop-off, or a close route
+             * @enum {string}
+             */
+            matchType: "exact" | "pickup" | "dropoff" | "route";
+            /** @description The point of the route nearest your pickup (where you meet the ride); request a non-exact ride from here */
+            meetPickup: {
+                lng: number;
+                lat: number;
+            };
+            /** @description The point of the route nearest your drop-off (where you leave the ride) */
+            meetDropoff: {
+                lng: number;
+                lat: number;
             };
         };
         Booking: {
@@ -7658,10 +7681,20 @@ export interface operations {
                      *             "fareRange": {
                      *               "min": "12.50",
                      *               "max": "12.50"
+                     *             },
+                     *             "matchType": "exact",
+                     *             "meetPickup": {
+                     *               "lng": 35.9066,
+                     *               "lat": 31.964
+                     *             },
+                     *             "meetDropoff": {
+                     *               "lng": 35.895,
+                     *               "lat": 31.99
                      *             }
                      *           }
                      *         ],
-                     *         "alternativeTimes": []
+                     *         "alternativeTimes": [],
+                     *         "nearby": []
                      *       }
                      *     }
                      */
@@ -7669,6 +7702,8 @@ export interface operations {
                         data: {
                             rides: components["schemas"]["SearchItem"][];
                             alternativeTimes: components["schemas"]["SearchItem"][];
+                            /** @description F55, the wider search; see above */
+                            nearby: components["schemas"]["SearchItem"][];
                         };
                     };
                 };

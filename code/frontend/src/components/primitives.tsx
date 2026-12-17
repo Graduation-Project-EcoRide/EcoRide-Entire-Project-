@@ -67,7 +67,6 @@ export function Button({
   icon,
   compact = false,
   tone: toneProp,
-  danger = false,
 }: {
   title: string;
   onPress: () => void;
@@ -78,8 +77,6 @@ export function Button({
   compact?: boolean;
   /** Without it the button takes the current role's colour. */
   tone?: Tone;
-  /** The red of an emergency (SOS), whatever the role. */
-  danger?: boolean;
 }) {
   const roleTone = useAccent().tone;
   const tone = toneProp ?? roleTone;
@@ -95,7 +92,6 @@ export function Button({
         secondary && styles.buttonSecondary,
         secondary && tone === "teal" && styles.buttonSecondaryTeal,
         compact && styles.buttonCompact,
-        danger && { backgroundColor: palette.danger, borderColor: palette.danger },
         disabled && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
       ]}
@@ -170,10 +166,13 @@ export function Card({
 export function Chip({
   label,
   tone: toneProp,
+  solid = false,
 }: {
   label: string;
   /** Without it the chip takes the current role's colour. */
   tone?: Tone | "amber" | "gray";
+  /** Filled with the colour and white text, for a chip on a tinted card. */
+  solid?: boolean;
 }) {
   const roleTone = useAccent().tone;
   const tone = toneProp ?? roleTone;
@@ -184,8 +183,8 @@ export function Chip({
     gray: { backgroundColor: palette.surfaceSoft, color: palette.muted },
   }[tone];
   return (
-    <View style={[styles.chip, { backgroundColor: toneStyle.backgroundColor }]}>
-      <Txt size={11} weight="700" color={toneStyle.color}>
+    <View style={[styles.chip, { backgroundColor: solid ? toneStyle.color : toneStyle.backgroundColor }]}>
+      <Txt size={11} weight="700" color={solid ? palette.white : toneStyle.color}>
         {label}
       </Txt>
     </View>

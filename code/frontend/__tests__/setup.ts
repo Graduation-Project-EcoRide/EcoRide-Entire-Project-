@@ -6,7 +6,7 @@
  *  - the phone's location and the map are the fakes of __tests__/mockDevice.tsx;
  *  - the photo library and the files the app sends are the fakes of __tests__/mockImagePicker.ts and mockFile.ts, and `FormData` records what is appended (as React Native's does);
  *  - expo-secure-store is an in-memory store, emptied before each test (no stored session unless a test adds one);
- *  - the clock is fixed at 10:00 in Jordan (only `Date`; timers keep running), so the greeting is "Good morning";
+ *  - the clock is fixed at 10:00 in Jordan (only `Date`; timers keep running), so dates and times in the tests never move;
  *  - a test fails if the app called a route that has no answer set up.
  */
 import { afterEach, beforeEach, expect, jest } from "@jest/globals";

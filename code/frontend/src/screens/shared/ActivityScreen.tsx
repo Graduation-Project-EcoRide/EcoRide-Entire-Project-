@@ -2,15 +2,17 @@ import { View } from "react-native";
 import { PageScroll, SectionTitle, Txt } from "../../components/primitives";
 import { useLocale } from "../../i18n/LocaleContext";
 import { PendingRatings } from "../../payments";
+import { useSession } from "../../state/SessionContext";
 import { palette } from "../../theme";
-import { DriverHistory } from "../shared/HistoryScreen";
+import { DriverHistory, PassengerHistory } from "./HistoryScreen";
 
 /**
- * The driver's Activity tab (docs/DRIVER_UI_PLAN.md): the trips waiting for a rating, rated here, then the rides driven.
- * It took the place of the driver's Map tab and of the Ride history row in Settings.
+ * The Activity tab, for both roles (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md): the trips waiting for a rating, rated
+ * here, then the rides driven (driver) or the trips taken (passenger). It replaced the Map tab and the Ride history screen.
  */
 export function ActivityScreen() {
   const { tr } = useLocale();
+  const { isDriver } = useSession();
   return (
     <PageScroll>
       <View>
@@ -18,8 +20,8 @@ export function ActivityScreen() {
         <Txt size={14} color={palette.muted}>{tr("Your past rides and ratings", "رحلاتك السابقة وتقييماتك")}</Txt>
       </View>
       <PendingRatings title={["Waiting for your rating", "بانتظار تقييمك"]} />
-      <SectionTitle title={tr("Rides you drove", "الرحلات التي قدتها")} />
-      <DriverHistory />
+      <SectionTitle title={isDriver ? tr("Rides you drove", "الرحلات التي قدتها") : tr("Your trips", "رحلاتك")} />
+      {isDriver ? <DriverHistory /> : <PassengerHistory />}
     </PageScroll>
   );
 }

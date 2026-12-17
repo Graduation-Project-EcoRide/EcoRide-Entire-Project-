@@ -89,15 +89,15 @@ describe("Z. The booking handshake", () => {
   });
 
   forLangs("Z1b", "with nothing that day the later rides on the route are offered; with none at all it says so", async ({ lang, t }) => {
-    mockApi.on("GET /rides/search", 200, { data: { rides: [], alternativeTimes: [searchItem({ rideId: 9 })] } });
+    mockApi.on("GET /rides/search", 200, { data: { rides: [], alternativeTimes: [searchItem({ rideId: 9 })], nearby: [] } });
     await atHome(lang, t);
     await searchRides(lang, t);
-    expect(hasText(t("No rides found", "لا توجد رحلات"))).toBe(true);
-    expect(hasText(t("Nothing on that day. These rides on the same route leave later:", "لا شيء في ذلك اليوم. هذه رحلات على المسار نفسه تغادر لاحقاً:"))).toBe(true);
+    expect(hasText(t("No ride passes near both of your points that day", "لا توجد رحلة تمر قرب نقطتيك في ذلك اليوم"))).toBe(true);
+    expect(hasText(t("Your exact route, another day", "مسارك نفسه في يوم آخر"))).toBe(true);
     expect(hasText("Layla Haddad")).toBe(true);
-    mockApi.on("GET /rides/search", 200, { data: { rides: [], alternativeTimes: [] } });
+    mockApi.on("GET /rides/search", 200, { data: { rides: [], alternativeTimes: [], nearby: [] } });
     await press(t("Search rides", "ابحث عن رحلات"));
-    expect(hasText(t("Try another day, or move the pick-up or drop-off a little.", "جرّب يوماً آخر أو غيّر موقع الانطلاق أو الوجهة قليلاً."))).toBe(true);
+    expect(hasText(t("No ride goes your way in the next 7 days. Try another day, or move the pick-up or drop-off.", "لا توجد رحلة في اتجاهك خلال الأيام السبعة القادمة. جرّب يوماً آخر أو غيّر نقطة الانطلاق أو الوجهة."))).toBe(true);
     expect(hasText("Layla Haddad")).toBe(false);
   });
 
@@ -282,7 +282,7 @@ describe("Z. The booking handshake", () => {
     mockApi.on("GET /bookings/mine", 200, { data: [], ...page });
     await serverEmit("booking:updated", { bookingId: 31, status: "rejected", paymentStatus: "unpaid" });
     expect(mockApi.calls("GET /bookings/mine")).toHaveLength(2);
-    expect(hasText(t("You have no active bookings. Find a ride below.", "ليس لديك حجوزات نشطة. ابحث عن رحلة أدناه."))).toBe(true);
+    expect(hasText(t("You have no active bookings. Find a ride above.", "ليس لديك حجوزات نشطة. ابحث عن رحلة من الأعلى."))).toBe(true);
     await serverEmit("notification", { type: "BOOKING_REJECTED", params: { bookingId: "31" }, at: "2026-12-12T07:00:00.000Z" });
     expect(mockApi.calls("GET /bookings/mine")).toHaveLength(3);
   });

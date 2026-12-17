@@ -45,4 +45,19 @@ async function findAlternativeTimes(conn, { pickup, dropoff, now, excludeDriverI
   return rows.slice(0, limit);
 }
 
-module.exports = { findCandidates, findAlternativeTimes, CANDIDATES_SQL, pointWkt };
+// F55: every bookable ride in the window, wherever its route goes (no spatial box): the pool of the wider search when nothing matches
+// exactly. Same rules as the candidates (available, 60 minutes ahead, not the searcher's own), soonest first, at most `limit`.
+const OPEN_RIDES_SQL = `${SELECT_AND_FROM}
+  WHERE r.status = 'available'
+    AND r.departure_at >= DATE_ADD(?, INTERVAL ${SEARCH_MIN_LEAD_MIN} MINUTE)
+    AND r.departure_at >= ? AND r.departure_at < ?
+    AND (? IS NULL OR r.driver_id <> ?)
+  ORDER BY r.departure_at, r.id
+  LIMIT ?`;
+
+async function findOpenRides(conn, { dayStartUtc, dayEndUtc, now, excludeDriverId = null, limit = 300 }) {
+  const [rows] = await conn.query(OPEN_RIDES_SQL, [now, dayStartUtc, dayEndUtc, excludeDriverId, excludeDriverId, limit]);
+  return rows;
+}
+
+module.exports = { findCandidates, findAlternativeTimes, findOpenRides, CANDIDATES_SQL, pointWkt };

@@ -195,6 +195,9 @@ export function searchItem(overrides: Partial<SearchItem> = {}): SearchItem {
     dropoffDistanceM: 20,
     segmentKm: 8.4,
     fareRange: { min: "0.34", max: "0.34" },
+    matchType: "exact",
+    meetPickup: { lng: 35.9066, lat: 31.964 },
+    meetDropoff: { lng: 35.873, lat: 32.014 },
     ...overrides,
   };
 }

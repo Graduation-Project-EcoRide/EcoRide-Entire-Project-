@@ -27,12 +27,16 @@ import {
   login,
   mockApi,
   pickDateTime,
+  openDriverChat,
   openTab,
   planRide,
+  planSearch,
   press,
   pressLast,
+  pressRole,
   rideSteps,
   rows,
+  searchSteps,
   startApp,
   tabs,
   typeInto,
@@ -50,8 +54,6 @@ const L = {
   code: (t: Tr) => t("Verification code", "رمز التحقق"),
   newPassword: (t: Tr) => t("New password", "كلمة المرور الجديدة"),
   confirmPassword: (t: Tr) => t("Confirm new password", "تأكيد كلمة المرور الجديدة"),
-  pickup: (t: Tr) => t("Pick-up location", "موقع الانطلاق"),
-  dropoff: (t: Tr) => t("Drop-off location", "الوجهة"),
   message: (t: Tr) => t("Message", "الرسالة"),
   profileName: (t: Tr) => t("Full name", "الاسم الكامل"),
   amount: (t: Tr) => t("Amount (JOD)", "المبلغ (دينار)"),
@@ -63,7 +65,6 @@ const L = {
 };
 
 const logoutLabel = (t: Tr) => t("Log out", "تسجيل الخروج");
-const messageDriver = (t: Tr) => t("Message driver", "مراسلة السائق");
 const createRide = (t: Tr) => press(t("Create new ride", "إنشاء رحلة جديدة"));
 const PASSWORD_FIELD = "••••••••";
 
@@ -138,23 +139,25 @@ describe("M. Draft persistence", () => {
   forLangs("M4", "the chosen pick-up and drop-off are kept when switching tabs and returning", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
-    await openTab(tabs.rides(t));
-    await choosePlace(L.pickup(t), t("Abd", "العب"), place("Abdali", lang).address);
-    await choosePlace(L.dropoff(t), t("Univ", "الجامع"), place("University", lang).address);
+    await planSearch(lang, t);
+    for (let step = 0; step < 3; step++) await arrowBack(t);
     await openTab(tabs.settings(t));
-    await openTab(tabs.rides(t));
-    expect(valueOfLabel(L.pickup(t))).toBe(place("Abdali", lang).address);
-    expect(valueOfLabel(L.dropoff(t))).toBe(place("University", lang).address);
+    await openTab(tabs.home(t));
+    // the search steps open on the places chosen before, ready to confirm
+    await pressRole("button", searchSteps.findRide(t));
+    expect(hasText(place("Abdali", lang).address)).toBe(true);
+    await press(searchSteps.confirmPickUp(t));
+    expect(hasText(place("University", lang).address)).toBe(true);
   });
 
   forLangs("M5", "the chat draft is kept after leaving and reopening the chat", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
-    await press(messageDriver(t));
+    await openDriverChat(t);
     await typeInto(L.message(t), "see you soon");
     await arrowBack(t);
-    expect(isAt.home(t)).toBe(true);
-    await press(messageDriver(t));
+    expect(isAt.chat(t)).toBe(true);
+    await press("Sam Khoury");
     expect(valueOfLabel(L.message(t))).toBe("see you soon");
   });
 
@@ -256,13 +259,12 @@ describe("M. Draft persistence", () => {
     await login(t);
 
     // passenger drafts
-    await openTab(tabs.rides(t));
-    await typeInto(L.pickup(t), "Downtown");
-    await typeInto(L.dropoff(t), "Northtown");
-    await openTab(tabs.home(t));
-    await press(messageDriver(t));
+    await planSearch(lang, t);
+    for (let step = 0; step < 3; step++) await arrowBack(t);
+    await openDriverChat(t);
     await typeInto(L.message(t), "draft to wipe");
     await arrowBack(t);
+    await openTab(tabs.home(t));
 
     // account drafts
     await press(t("Charge account", "شحن المحفظة"));
@@ -301,13 +303,13 @@ describe("M. Draft persistence", () => {
 
     // passenger and account drafts are empty again
     expect(isAt.home(t)).toBe(true);
-    await openTab(tabs.rides(t));
-    expect(valueOfLabel(L.pickup(t))).toBe("");
-    expect(valueOfLabel(L.dropoff(t))).toBe("");
-    await openTab(tabs.home(t));
-    await press(messageDriver(t));
+    await pressRole("button", searchSteps.findRide(t));
+    expect(hasText(place("Abdali", lang).address)).toBe(false);
+    await arrowBack(t);
+    await openDriverChat(t);
     expect(valueOfLabel(L.message(t))).toBe("");
     await arrowBack(t);
+    await openTab(tabs.home(t));
     await press(t("Charge account", "شحن المحفظة"));
     expect(valueOfLabel(L.amount(t))).toBe("");
     await arrowBack(t);

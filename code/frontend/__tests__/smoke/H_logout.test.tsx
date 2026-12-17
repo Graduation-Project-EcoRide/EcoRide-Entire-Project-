@@ -10,13 +10,15 @@ import {
   hardwareBack,
   hasText,
   isAt,
-  choosePlace,
   login,
+  openDriverChat,
   openTab,
+  planSearch,
   press,
   pressLast,
   pressRole,
   rows,
+  searchSteps,
   startApp,
   tabs,
   typeInto,
@@ -72,12 +74,14 @@ describe("H. Logout", () => {
     await login(t);
 
     // dirty the session: search fields, a chat message, profile name draft
-    await openTab(tabs.rides(t));
-    await choosePlace(t("Pick-up location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", lang).address);
-    await openTab(tabs.home(t));
-    await press(t("Message driver", "مراسلة السائق"));
+    await planSearch(lang, t);
+    // Find a ride is the third search step: back through the drop-off and the pick-up to Home
+    await arrowBack(t);
+    await arrowBack(t);
+    await arrowBack(t);
+    await openDriverChat(t);
     await typeInto(t("Message", "الرسالة"), "to be wiped");
-    await arrowBack(t); // passenger chat has no tab bar
+    await arrowBack(t); // the conversation has no tab bar: back to the Messages tab
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
     await typeInto(t("Full name", "الاسم الكامل"), "Wipe Me");
@@ -90,12 +94,16 @@ describe("H. Logout", () => {
     // passenger Home, default data
     expect(isAt.home(t)).toBe(true);
     expect(hasText("Sam Khoury")).toBe(true);
-    await press(t("Message driver", "مراسلة السائق"));
+    await openDriverChat(t);
     expect(valueOfLabel(t("Message", "الرسالة"))).toBe("");
     expect(hasText("I’ll be at the north entrance.")).toBe(true);
-    await arrowBack(t); // passenger chat has no tab bar
-    await openTab(tabs.rides(t));
-    expect(valueOfLabel(t("Pick-up location", "موقع الانطلاق"))).toBe("");
+    await arrowBack(t); // the conversation has no tab bar: back to the Messages tab
+    // the search was reset: Find a ride opens the pick-up without the old place
+    await openTab(tabs.home(t));
+    await pressRole("button", searchSteps.findRide(t));
+    expect(isAt.pickUp(t)).toBe(true);
+    expect(hasText(place("Abdali", lang).address)).toBe(false);
+    await arrowBack(t);
     await openTab(tabs.settings(t));
     await press("Maya Al-Salem");
     expect(valueOfLabel(t("Full name", "الاسم الكامل"))).toBe("Maya Al-Salem"); // the account's name, not the unsaved draft

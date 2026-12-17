@@ -6,14 +6,13 @@ import { formatDateTime, formatMoney } from "../../api/format";
 import { reasonText } from "../../api/reasons";
 import { rideHistory, type RideSummary } from "../../api/rides";
 import { BookingChip, Line, PersonLine } from "../../bookings";
-import { Button, Card, Chip, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
+import { Button, Card, Chip, Notice, RouteLine, Txt } from "../../components/primitives";
 import { shared } from "../../components/sharedStyles";
 import { rideStatusLabel } from "../../driver/rides";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useServerData } from "../../realtime/useSocket";
 import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
-import { useSession } from "../../state/SessionContext";
 import { palette } from "../../theme";
 
 type Tr = (en: string, ar: string) => string;
@@ -36,7 +35,8 @@ function usePaged<T>(load: (page: number) => Promise<{ items: T[]; hasMore: bool
   return { items, hasMore, loaded: first.data !== null, error: first.error, loadMore };
 }
 
-function PassengerHistory() {
+/** The passenger's ended bookings (UC-10, F48; the Activity tab): the outcome, the fare, the payment and the ratings. */
+export function PassengerHistory() {
   const { tr, rtl } = useLocale();
   const history = usePaged<Booking>(bookingHistory, ["booking:updated"]);
   return (
@@ -86,17 +86,5 @@ export function DriverHistory() {
       ))}
       {history.hasMore ? <Button title={tr("Show more", "عرض المزيد")} secondary onPress={() => void history.loadMore()} /> : null}
     </>
-  );
-}
-
-/** Ride history (UC-10, F48): the passenger's ended bookings or the driver's ended rides, with the outcome, the fare, the payment and the ratings. */
-export function HistoryScreen() {
-  const { tr } = useLocale();
-  const { isDriver } = useSession();
-  return (
-    <PageScroll>
-      <Txt size={19} weight="700">{isDriver ? tr("Rides you drove", "الرحلات التي قدتها") : tr("Recent rides", "الرحلات الأخيرة")}</Txt>
-      {isDriver ? <DriverHistory /> : <PassengerHistory />}
-    </PageScroll>
   );
 }

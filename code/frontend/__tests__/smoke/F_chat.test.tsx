@@ -23,6 +23,7 @@ import {
   login,
   mockApi,
   mockSockets,
+  openDriverChat,
   openTab,
   press,
   pressLabel,
@@ -41,7 +42,7 @@ import {
 async function atChat(lang: Lang, t: Tr) {
   await startApp(lang);
   await login(t);
-  await press(t("Message driver", "مراسلة السائق"));
+  await openDriverChat(t);
 }
 
 const messageLabel = (t: Tr) => t("Message", "الرسالة");
@@ -155,7 +156,8 @@ describe("F. Chat", () => {
     await openTab(tabs.settings(t));
     await press(rows.switchRole(t));
     await openTab(tabs.messages(t));
-    expect(isAt.chat(t)).toBe(false);
+    expect(isAt.chat(t)).toBe(true);
+    expect(hasText(/No conversations yet|لا توجد محادثات بعد/)).toBe(false);
     expect(hasText("Nour Aziz")).toBe(true);
     await press("Nour Aziz");
     expect(isAt.conversation(t)).toBe(true);
@@ -171,6 +173,7 @@ describe("F. Chat", () => {
     await press(rows.switchRole(t));
     await openTab(tabs.messages(t));
     expect(isAt.chat(t)).toBe(true);
+    expect(hasText(t("No conversations yet. One starts when you accept a request.", "لا توجد محادثات بعد. تبدأ المحادثة عند قبولك لطلب."))).toBe(true);
   });
 
   forLangs("F9c", "a CHAT_MESSAGE notification opens that conversation", async ({ lang, t }) => {
@@ -211,9 +214,8 @@ describe("F. Chat", () => {
     expect(valueOfLabel(messageLabel(t))).toBe("draft one");
     // leaving and coming back keeps the draft of the conversation
     await arrowBack(t);
-    expect(isAt.home(t)).toBe(true);
-    await press(t("Open", "فتح"), 1);
-    await press(t("Message driver", "مراسلة السائق"));
+    expect(isAt.chat(t) || hasText(t("Drivers", "السائقون"))).toBe(true);
+    await press("Sam Khoury");
     expect(valueOfLabel(messageLabel(t))).toBe("draft one");
   });
 

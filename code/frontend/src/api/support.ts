@@ -1,4 +1,4 @@
-/** Support and safety (backend phases B22-B23, UC-08, UC-25, FR22, FR26): tickets with optional evidence, the user's tickets, SOS. */
+/** Support and safety (backend phases B22-B23, UC-08, FR22, FR26): tickets with optional evidence and the user's tickets. */
 import { File } from "expo-file-system";
 import { apiRequest } from "./client";
 import type { components } from "./generated/schema";
@@ -28,9 +28,4 @@ export async function myTickets(): Promise<TicketSummary[]> {
 
 export async function getTicket(id: number): Promise<SupportTicket> {
   return (await apiRequest("get", "/support/tickets/{id}", { params: { id } })).data;
-}
-
-/** An emergency (UC-25): a passenger sends the booking, the driver the ride; the position when known. A second press within 120 s is the same ticket. */
-export async function sendSos(input: { bookingId?: number; rideId?: number; lng?: number; lat?: number; occurredAt: string }) {
-  return (await apiRequest("post", "/support/sos", { body: input })).data;
 }

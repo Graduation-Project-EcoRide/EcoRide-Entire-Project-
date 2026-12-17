@@ -19,7 +19,7 @@ EcoRide is an eco-friendly ride-sharing platform for Jordan (electric and hybrid
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | recent | the OSRM and Nominatim map containers |
 | [Git](https://git-scm.com) | any | cloning |
 | A Firebase project | | the service-account key for push notifications (the server will not start without the key file) |
-| [Expo Go](https://expo.dev/go) on a phone, or an Android emulator / iOS simulator | | running the mobile app |
+| [Expo Go](https://expo.dev/go) on a phone, or an Android emulator / iOS simulator | for Expo SDK 58 | running the mobile app (an Expo Go for another SDK refuses the project) |
 | [k6](https://k6.io) | optional | the load test only |
 
 ## Setup, step by step
@@ -66,9 +66,10 @@ For the real `ecoride` database (the one `npm start` uses) run `npm run db:reset
 The backend needs OSRM (routes) and Nominatim (address search) for Jordan. Start Docker Desktop first, then from the project root:
 
 ```bash
-# One-time: download Jordan's map data (about 130 MB) and prepare it for OSRM
+# One-time: download Jordan's map data (about 30 MB) and prepare it for OSRM (under a minute)
 mkdir maps
 curl -L -o maps/jordan-latest.osm.pbf https://download.geofabrik.de/asia/jordan-latest.osm.pbf
+#   Windows PowerShell: write curl.exe instead of curl (plain curl there is a different command)
 docker compose --profile setup run --rm osrm-prepare
 
 # Start both services (Nominatim downloads and imports Jordan on its first start: wait several minutes)
@@ -89,7 +90,7 @@ npm run dev          # development, auto-restart. Use `npm start` for a plain ru
 npm test             # the full test suite (uses ecoride_test only)
 ```
 
-The API is on port 3000 under `/api/v1`; the interactive documentation is at <http://localhost:3000/api/docs>. To try the app without touching the real database, start the server on the test database: `DB_NAME=ecoride_test SCHEDULER_ENABLED=false npm run dev`.
+The API is on port 3000 under `/api/v1`; the interactive documentation is at <http://localhost:3000/api/docs>. To try the app without touching the real database, start the server on the test database: `DB_NAME=ecoride_test SCHEDULER_ENABLED=false npm run dev` (Windows PowerShell: `$env:DB_NAME="ecoride_test"; $env:SCHEDULER_ENABLED="false"; npm run dev`).
 
 ### 7. Run the mobile app
 
@@ -124,4 +125,5 @@ Sign in with a seed account, for example `0791000003` (passenger) or `0791000001
 - **The server will not start:** it needs the Firebase key, both map URLs and both JWT secrets in `.env`.
 - **`npm run smoke:maps` fails:** Docker Desktop is not running, or Nominatim is still importing. Check with `docker logs jordan-nominatim`.
 - **Tests fail after an interrupted run:** `npm run db:reset -- ecoride_test --seed`.
-- **The phone cannot reach the backend:** same Wi-Fi, correct LAN IP in `.env.local`, and Windows Firewall must allow inbound TCP 3000.
+- **The phone cannot reach the backend:** same Wi-Fi, correct LAN IP in `.env.local`, the Wi-Fi set to a **Private** network in Windows, and Windows Firewall must allow inbound TCP 3000 (the backend) and 8081 (Metro). After changing `.env.local`, restart Metro with `npx expo start --clear`.
+- **The server exits with `Invalid environment variables` or `Missing environment variables`:** the message names the `.env` keys to fill in.

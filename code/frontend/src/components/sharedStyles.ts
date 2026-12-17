@@ -20,11 +20,6 @@ export const shared = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  greetingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   buttonRow: {
     flexDirection: "row",
     gap: 9,

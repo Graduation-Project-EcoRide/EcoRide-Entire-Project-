@@ -6,7 +6,7 @@ import { formatDateTime, formatMoney } from "../../api/format";
 import { reasonText } from "../../api/reasons";
 import { PassengerPayment, RateTrip } from "../../payments";
 import type { SupportCategory } from "../../api/support";
-import { ShareTrip, SosButton } from "../../safety/SafetyBar";
+import { ShareTrip } from "../../safety/SafetyBar";
 import { BookingChip, fareRangeText, Line, PersonLine, useTimeLeft } from "../../bookings";
 import { Button, Card, Notice, PageScroll, RouteLine, Txt } from "../../components/primitives";
 import { AppIcon, ChoiceChips } from "../../components/shared";
@@ -172,8 +172,8 @@ export function BookingScreen() {
       {booking.chatOpen ? <Button title={tr("Message driver", "مراسلة السائق")} onPress={() => { setChatBookingId(booking.id); go("conversation"); }} icon={<AppIcon name="chatbubble-outline" color={palette.white} size={17} />} /> : null}
       {booking.status === "accepted" || booking.status === "on_board" ? (
         <>
+          <Button title={tr("Open the trip map", "فتح خريطة الرحلة")} secondary onPress={() => go("map")} icon={<AppIcon name="map-outline" color="accent" size={17} />} />
           <ShareTrip booking={booking} />
-          <SosButton bookingId={booking.id} />
         </>
       ) : null}
       {booking.status === "no_show" ? (
@@ -182,7 +182,7 @@ export function BookingScreen() {
       {live && !cancelling ? <Button title={tr("Cancel booking", "إلغاء الحجز")} secondary onPress={() => void askCancel()} disabled={busy} /> : null}
       <Button title={tr("Get help with this booking", "طلب المساعدة بخصوص هذا الحجز")} secondary onPress={() => help(booking.paymentMethod === "cash" && booking.paymentStatus === "disputed" ? "cash_dispute" : "ride_dispute")} />
       <Button title={tr("Open wallet", "فتح المحفظة")} secondary onPress={() => go("wallet")} />
-      <Button title={tr("Back to rides", "العودة للرحلات")} onPress={() => tabTo("rides")} />
+      <Button title={tr("Back to Home", "العودة إلى الرئيسية")} onPress={() => tabTo("home")} />
     </PageScroll>
   );
 }

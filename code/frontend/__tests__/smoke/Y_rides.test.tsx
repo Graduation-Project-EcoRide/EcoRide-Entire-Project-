@@ -532,10 +532,10 @@ describe("Y. Places, the map and offering rides", () => {
     expect(hasText(t("Edit ride", "تعديل الرحلة"))).toBe(true);
   });
 
-  forLangs("Y12b", "My ride shows the route of the ride on the map (the driver has no Map tab)", async ({ lang, t }) => {
+  forLangs("Y12b", "My ride shows the route of the ride on the map (no role has a Map tab)", async ({ lang, t }) => {
     withRide();
     await atDriverHome(lang, t);
-    expect(screen.queryByRole("tab", { name: tabs.map(t) })).toBeNull();
+    expect(screen.queryByRole("tab", { name: t("Map", "الخريطة") })).toBeNull();
     await press(t("Open", "فتح"));
     expect(isAt.driverRide(t)).toBe(true);
     expect(hasText(place("Abdali").address)).toBe(true);

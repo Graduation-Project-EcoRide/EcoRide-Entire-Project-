@@ -16,7 +16,7 @@ import { deleteAccount, requestDeletionCode, setMode } from "../src/api/me";
 import { confirmCash, payBooking, rateBooking, reportUnpaid } from "../src/api/payments";
 import { acceptBooking, listRideRequests } from "../src/api/requests";
 import { cancelRide, cancellationPreview, createRide } from "../src/api/rides";
-import { createTicket, getTicket, sendSos } from "../src/api/support";
+import { createTicket, getTicket } from "../src/api/support";
 import { dropOff, endRide, markArrived, markNoShow, markOnBoard, startRide } from "../src/api/trips";
 import { getWallet, requestTopup } from "../src/api/wallet";
 
@@ -167,14 +167,12 @@ describe("live: the main journeys (Phase 12)", () => {
     expect(await getWallet()).toMatchObject({ balance: "7.50", available: "7.50" });
   });
 
-  it("driver onboarding and a wallet trip with an SOS on the way: paid at the drop-off, rated by both", async () => {
+  it("driver onboarding and a wallet trip: paid at the drop-off, rated by both", async () => {
     const { driver, passenger } = await driverAndPassenger("Wallet");
     const { ride, booking } = await bookedRide(driver, passenger);
     await startAndArrive(driver, ride, booking.id);
     await markOnBoard(booking.id);
     as(passenger);
-    const sos = await sendSos({ bookingId: booking.id, lng: e2e.NEAR_A.lng, lat: e2e.NEAR_A.lat, occurredAt: stack.clock.now().toISOString() });
-    expect(await getTicket(sos.ticketId)).toMatchObject({ category: "sos", priority: "high" });
     as(driver);
     expect(await dropOff(booking.id)).toMatchObject({ paid: true });
     await endRide(ride.id);

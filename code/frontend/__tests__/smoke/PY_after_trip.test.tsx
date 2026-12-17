@@ -96,17 +96,19 @@ describe("PY. After the trip", () => {
     expect(mockApi.calls("POST /bookings/61/rating")[0]?.body).toEqual({ rating: 5 });
   });
 
-  forLangs("PY5", "Home asks to rate the paid trips; rating one removes it", async ({ lang, t }) => {
+  forLangs("PY5", "the passenger rates the paid trips from the Activity tab, not from Home; rating one removes it", async ({ lang, t }) => {
     mockApi.on("GET /ratings/pending", 200, { data: [{ bookingId: 21, role: "passenger", otherUser: { id: 22, fullName: "Sam Khoury", photoUrl: null }, completedAt: "2026-12-11T08:00:00.000Z" }], meta: { page: 1, pageSize: 20, hasMore: false } });
     await startApp(lang);
     await login(t);
-    expect(hasText(t("Rate your trips", "قيّم رحلاتك"))).toBe(true);
+    expect(hasText(t("Rate Sam Khoury", "قيّم Sam Khoury"))).toBe(false);
+    await openTab(tabs.activity(t));
+    expect(hasText(t("Waiting for your rating", "بانتظار تقييمك"))).toBe(true);
     await press(t("Rate Sam Khoury", "قيّم Sam Khoury"));
     await press("3★");
     mockApi.on("GET /ratings/pending", 200, { data: [], meta: { page: 1, pageSize: 20, hasMore: false } });
     await press(t("Send rating", "إرسال التقييم"));
     expect(mockApi.calls("POST /bookings/21/rating")[0]?.body).toEqual({ rating: 3 });
-    expect(hasText(t("Rate your trips", "قيّم رحلاتك"))).toBe(false);
+    expect(hasText(t("Waiting for your rating", "بانتظار تقييمك"))).toBe(false);
   });
 
   forLangs("PY5b", "the driver rates from the Activity tab, not from Driver home", async ({ lang, t }) => {
@@ -126,10 +128,10 @@ describe("PY. After the trip", () => {
     expect(hasText(t("Waiting for your rating", "بانتظار تقييمك"))).toBe(false);
   });
 
-  forLangs("PY6","the passenger's history: outcome, fare, payment and both ratings; empty says so; more pages on request", async ({ lang, t }) => {
+  forLangs("PY6","the passenger's trips in Activity: outcome, fare, payment and both ratings; empty says so; more pages on request", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
-    await press(t("View ride history", "عرض سجل الرحلات"));
+    await openTab(tabs.activity(t));
     expect(hasText(/0\.34 JOD · Paid|0\.34 دينار · مدفوعة/)).toBe(true);
     expect(hasText("5★ · 4★")).toBe(true);
     mockApi.on("GET /bookings/mine", (req) => {
@@ -137,8 +139,8 @@ describe("PY. After the trip", () => {
       const items = pageNo === 1 ? [booking({ id: 1, status: "cancelled", reasonCode: "EMERGENCY" })] : [booking({ id: 2, status: "expired" })];
       return { status: 200, body: { data: req.query.status === "past" ? items : [], meta: { page: pageNo, pageSize: 20, hasMore: pageNo === 1 } } };
     });
-    await pressLabel(t("Back", "رجوع"));
-    await press(t("View ride history", "عرض سجل الرحلات"));
+    await openTab(tabs.home(t));
+    await openTab(tabs.activity(t));
     expect(hasText(t("An emergency", "حالة طارئة"))).toBe(true);
     await press(t("Show more", "عرض المزيد"));
     expect(hasText(t("Expired", "منتهية"))).toBe(true);
@@ -149,7 +151,7 @@ describe("PY. After the trip", () => {
     mockApi.on("GET /bookings/mine", 200, { data: [], ...page });
     await startApp(lang);
     await login(t);
-    await press(t("View ride history", "عرض سجل الرحلات"));
+    await openTab(tabs.activity(t));
     expect(hasText(t("No ride history available", "لا يوجد سجل رحلات"))).toBe(true);
   });
 

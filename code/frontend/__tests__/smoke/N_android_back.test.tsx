@@ -31,7 +31,8 @@ describe("N. Android hardware Back", () => {
       await openTab(tabs.settings(t));
       await press(rows.help(t));
       await arrowBack(t);
-      await openTab(tabs.rides(t));
+      await openTab(tabs.activity(t));
+      await openTab(tabs.messages(t));
       await openTab(tabs.settings(t));
       const subscriptions = add.mock.calls.filter(([event]) => event === "hardwareBackPress").length;
       expect(subscriptions).toBe(1);

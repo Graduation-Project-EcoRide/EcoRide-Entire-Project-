@@ -8,6 +8,7 @@ import { tilesUrl } from "../components/mapTiles";
 import { Button, Txt } from "../components/primitives";
 import { AppIcon } from "../components/shared";
 import { useLocale } from "../i18n/LocaleContext";
+import { useAccent } from "../state/SessionContext";
 import { palette, radius } from "../theme";
 import { devicePoint } from "./location";
 import { PlaceField } from "./PlaceField";
@@ -35,7 +36,7 @@ type Address =
  * A place chosen on a full-screen map (UC-13), the center-pin pattern of ride-hailing apps. The pin is fixed at the center
  * and the map moves under it. When the map stops (400 ms later) the address of the center is asked; only the latest answer
  * counts. Tapping the map moves it to that point; the search bar and the "My location" button move it too. Confirm is enabled
- * only when the center has an address. Generic: the ride steps use it, and the passenger search can later.
+ * only when the center has an address. Generic, in the role's colour: the driver's ride steps and the passenger's ride search use it.
  *
  * `initialPoint` with an `address` opens on that place, ready to confirm (a place chosen before). Without it the map asks for
  * the phone's position and falls back to central Amman; it never waits for the answer. `otherMarkers` are pins that stay on the
@@ -57,6 +58,8 @@ export function LocationPicker({
   onCancel: () => void;
 }) {
   const { tr, rtl } = useLocale();
+  // the role's colour: green for the passenger, teal for the driver
+  const accent = useAccent();
   const language = rtl ? "ar" : "en";
   const map = useRef<MapView>(null);
   const [start] = useState<Point>(() => initialPoint ?? AMMAN);
@@ -181,7 +184,7 @@ export function LocationPicker({
       {/* the center pin: its tip is the exact center of the map; it lifts while the map moves */}
       <View style={styles.pinLayer} pointerEvents="none">
         <View style={{ transform: [{ translateY: -PIN_SIZE / 2 - (moving ? 10 : 0) }] }} accessibilityLabel={tr("Chosen point", "النقطة المختارة")}>
-          <AppIcon name="location" color={palette.teal} size={PIN_SIZE} />
+          <AppIcon name="location" color={accent.main} size={PIN_SIZE} />
         </View>
         <View style={[styles.pinShadow, moving && { opacity: 0.35 }]} />
       </View>
@@ -191,22 +194,22 @@ export function LocationPicker({
       </View>
 
       <Pressable accessibilityRole="button" accessibilityLabel={tr("My location", "موقعي")} onPress={() => void devicePoint().then((point) => onDevice(point, false))} style={[styles.locate, rtl ? { left: 16 } : { right: 16 }]}>
-        <AppIcon name="locate" color={palette.teal} size={24} />
+        <AppIcon name="locate" color={accent.main} size={24} />
       </Pressable>
 
       <View style={styles.card}>
         <Txt size={13} weight="700" color={palette.muted}>{title}</Txt>
         <View style={[styles.addressRow, rtl && { flexDirection: "row-reverse" }]}>
-          {address.state === "loading" ? <ActivityIndicator color={palette.teal} /> : <AppIcon name="location-outline" color={palette.teal} size={20} />}
+          {address.state === "loading" ? <ActivityIndicator color={accent.main} /> : <AppIcon name="location-outline" color={accent.main} size={20} />}
           <Txt size={15} weight="700" style={{ flex: 1 }}>
             {ready ? ready.address : address.state === "failed" ? "—" : "…"}
           </Txt>
         </View>
         {address.state === "failed" ? <Txt size={13} color={palette.danger}>{address.message}</Txt> : null}
         {notice ? <Txt size={13} color={palette.danger}>{notice}</Txt> : null}
-        <Button tone="teal" title={confirmLabel} disabled={!ready || moving} onPress={() => ready && onConfirm(ready)} />
+        <Button tone={accent.tone} title={confirmLabel} disabled={!ready || moving} onPress={() => ready && onConfirm(ready)} />
         <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
-          <Txt size={13} weight="700" color={palette.teal}>{tr("Cancel", "إلغاء")}</Txt>
+          <Txt size={13} weight="700" color={accent.main}>{tr("Cancel", "إلغاء")}</Txt>
         </Pressable>
       </View>
     </View>

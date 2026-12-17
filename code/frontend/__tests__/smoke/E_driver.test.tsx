@@ -41,14 +41,14 @@ describe("E. Driver flow", () => {
     expect(screen.queryAllByLabelText(t("Notifications", "الإشعارات"))).toHaveLength(1);
   });
 
-  forLangs("E1", "Switch role opens Driver home with the driver tab bar", async ({ lang, t }) => {
+  forLangs("E1", "Switch role opens Driver home; the four tabs are the same as the passenger's", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     expect(isAt.driverHome(t)).toBe(true);
     for (const name of [tabs.home(t), tabs.messages(t), tabs.activity(t), tabs.settings(t)]) {
       expect(screen.getByRole("tab", { name })).toBeTruthy();
     }
-    expect(screen.queryByRole("tab", { name: tabs.rides(t) })).toBeNull();
-    expect(screen.queryByRole("tab", { name: tabs.map(t) })).toBeNull();
+    expect(screen.queryByRole("tab", { name: t("Rides", "الرحلات") })).toBeNull();
+    expect(screen.queryByRole("tab", { name: t("Map", "الخريطة") })).toBeNull();
   });
 
   forLangs("E2", "Driver home shows the balance, the create button and no sample ride; no greeting header, no rating card", async ({ lang, t }) => {
@@ -104,7 +104,7 @@ describe("E. Driver flow", () => {
     expect(hasText(t("Rides you drove", "الرحلات التي قدتها"))).toBe(true);
     expect(screen.getByRole("tab", { name: tabs.activity(t), selected: true })).toBeTruthy();
     await openTab(tabs.settings(t));
-    expect(hasText(rows.history(t))).toBe(false);
+    expect(hasText(t("Ride history", "سجل الرحلات"))).toBe(false);
   });
 
   forLangs("E12", "'Apply to drive' opens the application form", async ({ lang, t }) => {
@@ -119,7 +119,7 @@ describe("E. Driver flow", () => {
     await openTab(tabs.settings(t));
     await press(rows.switchRole(t));
     expect(isAt.home(t)).toBe(true);
-    expect(screen.getByRole("tab", { name: tabs.rides(t) })).toBeTruthy();
+    expect(isAt.driverHome(t)).toBe(false);
   });
 
   forLangs("E17", "vehicle-type pills announce the radio role and the selected type (DI-23)", async ({ lang, t }) => {

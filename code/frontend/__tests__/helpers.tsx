@@ -221,16 +221,23 @@ export async function openTab(name: string) {
 
 export const tabs = {
   home: (t: Tr) => t("Home", "الرئيسية"),
-  rides: (t: Tr) => t("Rides", "الرحلات"),
-  map: (t: Tr) => t("Map", "الخريطة"),
   settings: (t: Tr) => t("Settings", "الإعدادات"),
   messages: (t: Tr) => t("Messages", "الرسائل"),
-  // the driver's third tab (the passenger's is Map; docs/DRIVER_UI_PLAN.md)
+  // the third tab of both roles (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md)
   activity: (t: Tr) => t("Activity", "النشاط"),
 };
 
-/** Driver home's banner while a ride is in progress: it opens the active ride. */
-export const openActiveRide = (t: Tr) => press(t("Ride in progress", "رحلة جارية"));
+/** The passenger's conversation with the accepted driver (Sam Khoury), from the Messages tab: Home has no chat button. */
+export async function openDriverChat(t: Tr) {
+  await openTab(tabs.messages(t));
+  await press("Sam Khoury");
+}
+
+/** The passenger's trip under way is a card in My bookings on Home: "Open the trip" opens the trip map. */
+export const openTripMap = (t: Tr) => press(t("Open the trip", "فتح الرحلة"));
+
+/** The ride in progress is a card in My rides on Driver home: its Open button opens the active ride. */
+export const openActiveRide = (t: Tr) => press(t("Open", "فتح"));
 
 /** Settings tab -> row titles. */
 export const rows = {
@@ -239,7 +246,6 @@ export const rows = {
   applyToDrive: (t: Tr) => t("Apply to drive", "التقديم كسائق"),
   driverProfile: (t: Tr) => t("Driver profile", "ملف السائق"),
   wallet: (t: Tr) => t("Wallet", "المحفظة"),
-  history: (t: Tr) => t("Ride history", "سجل الرحلات"),
   notifications: (t: Tr) => t("Notifications", "الإشعارات"),
   location: (t: Tr) => t("Location services", "خدمات الموقع"),
   security: (t: Tr) => t("Password & security", "كلمة المرور والأمان"),
@@ -271,16 +277,17 @@ export async function fillTopUp(t: Tr, overrides: { amount?: string; reference?:
 /** "Is the user currently on screen X?" via text that exists only there. */
 export const isAt = {
   login: (t: Tr) => hasText(t("Login", "تسجيل الدخول")) && hasText(t("Forgot password?", "هل نسيت كلمة المرور؟")),
-  // the greeting changes with the time of day; the clock is fixed at 10:00 in Jordan (setup.ts), but any greeting counts.
-  // Driver home has the greeting too, so the passenger home is also told by its Booked rides section
-  home: (t: Tr) => hasText(/^(Good (morning|afternoon|evening),|صباح الخير،|مساء الخير،)$/) && hasText(t("Booked rides", "الرحلات المحجوزة")),
-  rides: (t: Tr) => hasLabel(t("Pick-up location", "موقع الانطلاق")),
+  // the passenger home: its Find a ride button's hint (Driver home has the Create ride one)
+  home: (t: Tr) => hasText(t("Pick-up, drop-off and day", "الانطلاق والوجهة واليوم")),
+  // Find a ride, step 3 of the search: the day and the Search button
+  rides: (t: Tr) => hasText(t("Search rides", "ابحث عن رحلات")),
+  pickUp: (t: Tr) => hasText(searchSteps.confirmPickUp(t)),
+  dropOff: (t: Tr) => hasText(searchSteps.confirmDropOff(t)),
   rideDetail: (t: Tr) => hasText(t("Available seats", "المقاعد المتاحة")),
-  booking: (t: Tr) => hasText(t("Back to rides", "العودة للرحلات")),
+  booking: (t: Tr) => hasText(t("Back to Home", "العودة إلى الرئيسية")),
   settings: (t: Tr) => hasText(t("Preferences", "التفضيلات")),
   wallet: (t: Tr) => hasText(t("Request a CliQ top-up", "طلب شحن عبر كليك")),
   alerts: (t: Tr) => hasText(t("This list shows the notifications that arrived since you opened the app.", "تعرض هذه القائمة الإشعارات التي وصلت منذ فتح التطبيق.")),
-  history: (t: Tr) => hasText(t("Recent rides", "الرحلات الأخيرة")),
   profile: (t: Tr) => hasText(t("Profile photo", "الصورة الشخصية")),
   security: (t: Tr) => hasText(t("Log out on all devices", "تسجيل الخروج على جميع الأجهزة")),
   changePassword: (t: Tr) => hasText(t("Save new password", "حفظ كلمة المرور")) && hasLabel(t("Current password", "كلمة المرور الحالية")),
@@ -298,8 +305,8 @@ export const isAt = {
   offerRide: (t: Tr) => hasText(t("Publish ride", "نشر الرحلة")),
   // with no request waiting the list says so (the mock backend has none unless a test adds one)
   requests: (t: Tr) => hasText(t("No requests are waiting for you.", "لا توجد طلبات بانتظارك.")),
-  // the Messages list; with no conversation it says so (the mock backend has none for a driver unless a test adds one)
-  chat: (_t: Tr) => hasText(/No conversations yet|لا توجد محادثات بعد/),
+  // the Messages tab, for both roles: its two-section switch (Passengers or Drivers, then Requests)
+  chat: (t: Tr) => hasText(t("Requests", "الطلبات")) && hasText(/^(Passengers|Drivers|الركاب|السائقون)$/),
   conversation: (t: Tr) => hasLabel(t("Message", "الرسالة")) || hasText(t("Chat closed", "المحادثة مغلقة")),
   mapPassenger: (t: Tr) => hasText(t("Trip map", "خريطة الرحلة")),
   activity: (t: Tr) => hasText(t("Your past rides and ratings", "رحلاتك السابقة وتقييماتك")),
@@ -341,11 +348,30 @@ export async function choosePlace(label: string, typed: string, address: string)
   await press(address);
 }
 
-/** The Rides tab with a pick-up (Abdali) and a drop-off (University) chosen on the map search, then "Search rides". */
+/** The passenger's search steps (docs/PASSENGER_UI_PLAN.md): the pick-up and drop-off pickers. */
+export const searchSteps = {
+  findRide: (t: Tr) => t("Find a ride", "ابحث عن رحلة"),
+  confirmPickUp: (t: Tr) => t("Confirm pick-up", "تأكيد نقطة الانطلاق"),
+  confirmDropOff: (t: Tr) => t("Confirm drop-off", "تأكيد الوجهة"),
+};
+
+/**
+ * Steps 1-2 of a ride search, from the passenger's Home: the pick-up (Abdali) and the drop-off (University), each found with the
+ * map's search and confirmed. Ends on Find a ride (the day and Search rides).
+ */
+export async function planSearch(lang: Lang, t: Tr) {
+  await openTab(tabs.home(t));
+  await pressRole("button", searchSteps.findRide(t));
+  await wait(450);
+  await choosePlace(rideSteps.search(t), t("Abd", "العب"), place("Abdali", lang).address);
+  await press(searchSteps.confirmPickUp(t));
+  await choosePlace(rideSteps.search(t), t("Univ", "الجامع"), place("University", lang).address);
+  await press(searchSteps.confirmDropOff(t));
+}
+
+/** A ride search from the passenger's Home: the pick-up (Abdali) and the drop-off (University) on the map, then "Search rides". */
 export async function searchRides(lang: Lang, t: Tr) {
-  await openTab(tabs.rides(t));
-  await choosePlace(t("Pick-up location", "موقع الانطلاق"), t("Abd", "العب"), place("Abdali", lang).address);
-  await choosePlace(t("Drop-off location", "الوجهة"), t("Univ", "الجامع"), place("University", lang).address);
+  await planSearch(lang, t);
   await press(t("Search rides", "ابحث عن رحلات"));
 }
 

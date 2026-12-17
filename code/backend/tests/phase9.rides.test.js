@@ -9,7 +9,8 @@ const searchRepo = require('../src/db/searchRepo');
 const ratingRepo = require('../src/db/ratingRepo');
 const settingRepo = require('../src/db/settingRepo');
 const driverRepo = require('../src/db/driverRepo');
-const { searchRides } = require('../src/services/search');
+const { searchRides, nearbyMatches } = require('../src/services/search');
+const { matchRoute } = require('../src/services/matching');
 const { parseChecks } = require('../scripts/run-checks');
 
 const pool = createPool(config.db.testName);
@@ -330,6 +331,67 @@ describe('userHasOverlap', () => {
     const w3 = await busy(c, 3);
     expect(await rideRepo.userHasOverlap(c, SARA, new Date(w3.from.getTime() + min(5)), new Date(w3.from.getTime() + min(10)))).toBe(true);
   }));
+});
+
+describe('the wider search when nothing matches exactly (F55)', () => {
+  const now = () => new Date();
+  const params = (over = {}) => ({ pickup: ABDALI, dropoff: UJ, dayStartUtc: now(), dayEndUtc: new Date(Date.now() + 3 * 24 * 3600 * 1000), now: now(), ...over });
+  const east = ([lng, lat], m) => [lng + m / (111320 * Math.cos((lat * Math.PI) / 180)), lat]; // the seeded route heads north, so east is almost perpendicular to it
+
+  test('an exact match leaves the wider list empty', () => t(async c => {
+    const res = await searchRides(c, params());
+    expect(res.rides.map(r => r.id)).toEqual([4]);
+    expect(res.nearby).toEqual([]);
+  }));
+
+  test('a route near the pickup only is offered first, with where to meet and leave it', () => t(async c => {
+    const res = await searchRides(c, params({ dropoff: east(UJ, 3000) }));
+    expect(res.rides).toEqual([]);
+    expect(res.nearby.map(r => [r.id, r.tier])).toEqual([[4, 'pickup']]);
+    const m = res.nearby[0].match;
+    expect(m.dropoffDistanceM).toBeGreaterThan(1000);
+    expect(m.pickupOnRoute).toHaveLength(2);
+    // a request made at the meeting points passes the booking's route check (the same matchRoute, the same radius)
+    const r4 = (await rideRepo.findById(c, 4)).routeCoords;
+    const atMeeting = matchRoute(r4, m.pickupOnRoute, m.dropoffOnRoute, 1000);
+    expect(atMeeting.matched).toBe(true);
+    expect(atMeeting.segmentKm).toBeCloseTo(m.segmentKm, 2);
+    expect(res.nearby[0].fare.min).toBeLessThanOrEqual(res.nearby[0].fare.max);
+    expect(res.nearby[0]).not.toHaveProperty('route_wkt');
+  }));
+
+  test('a route near the dropoff only, then a route near neither: the tiers', () => t(async c => {
+    expect((await searchRides(c, params({ pickup: east(ABDALI, 3000) }))).nearby.map(r => r.tier)).toEqual(['dropoff']);
+    expect((await searchRides(c, params({ pickup: east(ABDALI, 3000), dropoff: east(UJ, 3000) }))).nearby.map(r => r.tier)).toEqual(['route']);
+    // anywhere in Jordan the passenger is offered the ride, however far, as long as it goes their way
+    expect((await searchRides(c, params({ pickup: [35.95, 31.80], dropoff: [35.85, 32.30] }))).nearby.map(r => r.id)).toEqual([4]);
+  }));
+
+  test('a ride going the other way is never offered', () => t(async c => {
+    const res = await searchRides(c, params({ pickup: UJ, dropoff: ABDALI }));
+    expect(res.rides).toEqual([]);
+    expect(res.nearby).toEqual([]);
+  }));
+
+  test('a day with no ride going the same way falls back to the next 7 days', () => t(async c => {
+    const todayOnly = params({ dropoff: east(UJ, 3000), dayEndUtc: new Date(Date.now() + 3600 * 1000) });
+    expect((await searchRides(c, todayOnly)).nearby.map(r => r.id)).toEqual([4]);
+  }));
+
+  test('the order: near the pickup, near the dropoff, then the closest routes; a shorter walk first inside a tier', () => {
+    const at = (id, coords) => ({ id, departure_at: new Date('2031-01-01T08:00:00Z'), rate_per_km: '0.040', seats_total: 3, route_wkt: `LINESTRING(${coords.map(([x, y]) => `${x} ${y}`).join(', ')})` });
+    const pickup = [35.90, 31.95], dropoff = [35.90, 32.05]; // a trip due north
+    const shift = (dx, from = 31.94, to = 32.06) => [[35.90 + dx, from], [35.90 + dx, to]];
+    const list = nearbyMatches([
+      at(1, shift(0.05)), // 5 km west of both ends: a close route
+      at(2, [[35.90, 31.94], [35.90, 31.99], [35.95, 32.06]]), // passes the pickup, leaves the dropoff behind
+      at(3, [[35.95, 31.94], [35.90, 32.01], [35.90, 32.06]]), // reaches only the dropoff
+      at(4, shift(0.02)), // 2 km away: a closer route than ride 1
+      at(5, shift(0, 32.06, 31.94)), // the right line, the wrong direction
+      at(6, shift(0)), // an exact match: not part of this list
+    ], pickup, dropoff, 1000);
+    expect(list.map(r => [r.id, r.tier])).toEqual([[2, 'pickup'], [3, 'dropoff'], [4, 'route'], [1, 'route']]);
+  });
 });
 
 describe('search against the seed data', () => {

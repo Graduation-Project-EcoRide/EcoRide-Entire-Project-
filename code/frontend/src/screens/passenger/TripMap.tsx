@@ -10,13 +10,18 @@ import { RideMap } from "../../components/RideMap";
 import { useLocale } from "../../i18n/LocaleContext";
 import { joinRide, leaveRide } from "../../realtime/socket";
 import { useServerData, useSocketEvent } from "../../realtime/useSocket";
-import { ShareTrip, SosButton } from "../../safety/SafetyBar";
+import { ShareTrip } from "../../safety/SafetyBar";
+import { useAppState } from "../../state/AppStateContext";
 import { palette } from "../../theme";
 
 const STALE_MS = 15_000;
 
-/** The booking to show on the map: on board first, then an accepted one whose ride is under way, then the next accepted one. */
-const current = (bookings: Booking[]) =>
+/**
+ * The booking to show on the map: the one opened from Home or Booking when it is still active, else on board first, then an
+ * accepted one whose ride is under way, then the next accepted one (a notification opens the map without a booking).
+ */
+const current = (bookings: Booking[], chosen: number | null) =>
+  bookings.find((b) => b.id === chosen && (b.status === "accepted" || b.status === "on_board")) ??
   bookings.find((b) => b.status === "on_board") ??
   bookings.find((b) => b.status === "accepted" && b.ride.status === "in_progress") ??
   bookings.find((b) => b.status === "accepted") ??
@@ -59,14 +64,16 @@ function useDriverPosition(rideId: number | null, live: boolean) {
 }
 
 /**
- * The passenger's trip map (FR11, UC-26): the ride's route, and while it is in progress the driver's live position ("Waiting for the
- * driver" before the first fix; after 15 seconds without one, the last position with the time it was updated). The state follows the
+ * The passenger's trip map (FR11, UC-26), a screen of its own opened from Home, Booking and the trip notifications (it was the
+ * Map tab): the ride's route, and while it is in progress the driver's live position ("Waiting for the driver" before the
+ * first fix; after 15 seconds without one, the last position with the time it was updated). The state follows the
  * booking (`booking:updated`): on the way, arrived, on board, dropped off.
  */
 export function TripMap() {
   const { tr, rtl } = useLocale();
+  const { selectedBookingId } = useAppState();
   const bookings = useServerData(() => listMyBookings("active"), { events: ["booking:updated", "ride:updated"], notifications: /^(RIDE_|DRIVER_ARRIVED|DROPPED_OFF|BOOKING_)/ });
-  const booking = bookings.data ? current(bookings.data) : null;
+  const booking = bookings.data ? current(bookings.data, selectedBookingId) : null;
   const rideId = booking?.rideId ?? null;
   const inProgress = booking?.ride.status === "in_progress";
   const ride = useServerData(() => (rideId === null ? Promise.resolve(null) : getPublicRide(rideId)), { events: ["ride:updated"], key: rideId });
@@ -107,7 +114,6 @@ export function TripMap() {
         <Txt size={14} color={palette.muted}>{status}</Txt>
       </View>
       {data ? <RideMap start={booking.pickup} end={booking.dropoff} route={data.route} live={inProgress ? position : null} height={300} /> : null}
-      <SosButton bookingId={booking.id} position={position} />
       <ShareTrip booking={booking} />
       <Card>
         <PersonLine person={booking.ride.driver} trailing={<BookingChip booking={booking} />} />

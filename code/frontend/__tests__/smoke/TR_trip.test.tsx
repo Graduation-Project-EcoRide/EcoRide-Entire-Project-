@@ -10,6 +10,7 @@ import { describe, expect } from "@jest/globals";
 import { act } from "@testing-library/react-native";
 import { apiError, booking, acceptedBooking, driverRide, request, rideSummary } from "../apiFixtures";
 import {
+  arrowBack,
   forLangs,
   hasText,
   isAt,
@@ -19,6 +20,7 @@ import {
   mockMaps,
   mockSockets,
   openActiveRide,
+  openTripMap,
   openTab,
   press,
   pressLabel,
@@ -185,7 +187,7 @@ describe("TR. The trip", () => {
     mockApi.on("GET /bookings/mine", 200, { data: [live], meta: { page: 1, pageSize: 50, hasMore: false } });
     await startApp(lang);
     await login(t);
-    await openTab(tabs.map(t));
+    await openTripMap(t);
     expect(mockSockets.last()?.sent.some((item) => item.event === "ride:join" && (item.args[0] as { rideId: number }).rideId === 8)).toBe(true);
     expect(mockApi.calls("GET /rides/8/location")).toHaveLength(1);
     expect(hasText(t("Waiting for the driver", "بانتظار السائق"))).toBe(true);
@@ -199,7 +201,7 @@ describe("TR. The trip", () => {
     await serverEmit("ride:location", { rideId: 99, lng: 36.5, lat: 32.5, at: "2026-12-12T07:00:00.000Z" });
     expect(mockMaps.drawn().markers.some((marker) => marker.coordinate.longitude === 36.5)).toBe(false);
     // leaving the map leaves the room
-    await openTab(tabs.home(t));
+    await arrowBack(t);
     expect(mockSockets.last()?.sent.some((item) => item.event === "ride:leave")).toBe(true);
   });
 
@@ -208,7 +210,7 @@ describe("TR. The trip", () => {
     mockApi.on("GET /bookings/mine", 200, { data: [arrived], meta: { page: 1, pageSize: 50, hasMore: false } });
     await startApp(lang);
     await login(t);
-    await openTab(tabs.map(t));
+    await openTripMap(t);
     expect(hasText(t("Your driver has arrived at the pick-up.", "وصل السائق إلى نقطة الانطلاق."))).toBe(true);
     mockApi.on("GET /bookings/mine", 200, { data: [booking({ ...arrived, status: "on_board" })], meta: { page: 1, pageSize: 50, hasMore: false } });
     await serverEmit("booking:updated", { bookingId: 32, status: "on_board", paymentStatus: "unpaid" });
@@ -219,7 +221,7 @@ describe("TR. The trip", () => {
     mockApi.on("GET /bookings/mine", 200, { data: [acceptedBooking({ ride: { ...acceptedBooking().ride, status: "in_progress" } })], meta: { page: 1, pageSize: 50, hasMore: false } });
     await startApp(lang);
     await login(t);
-    await openTab(tabs.map(t));
+    await openTripMap(t);
     const joins = () => mockSockets.last()?.sent.filter((item) => item.event === "ride:join").length ?? 0;
     const before = joins();
     await act(async () => {

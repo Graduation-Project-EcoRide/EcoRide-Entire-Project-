@@ -16,16 +16,20 @@ import { describe, expect, it } from "@jest/globals";
 import {
   login,
   makeTr,
+  openDriverChat,
   openTab,
   planRide,
   press,
+  pressRole,
   rideSteps,
+  searchSteps,
   settle,
   rows,
   startApp,
   tabs,
   typeInto,
   typeIntoPlaceholder,
+  wait,
   type Tr,
 } from "../__tests__/helpers";
 
@@ -81,8 +85,8 @@ const atDriver = async (t: Tr) => {
 const MUST_NOT_RENDER = ["AppShell", "NavigationProvider", "ScreenRouter", "BottomTabs"];
 
 const KEYSTROKE_CASES: { name: string; pre: (t: Tr) => Promise<void>; type: (t: Tr, v: string) => Promise<void> }[] = [
-  { name: "pickup (app state, Rides)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: (t, v) => typeInto(t("Pick-up location", "موقع الانطلاق"), v) },
-  { name: "chat draft (app state, Chat)", pre: async (t) => { await atHome(t); await press(t("Message driver", "مراسلة السائق")); }, type: (t, v) => typeInto(t("Message", "الرسالة"), v) },
+  { name: "place search (passenger pick-up on the map)", pre: async (t) => { await atHome(t); await pressRole("button", searchSteps.findRide(t)); await wait(450); }, type: (t, v) => typeInto(rideSteps.search(t), v) },
+  { name: "chat draft (app state, Chat)", pre: async (t) => { await atHome(t); await openDriverChat(t); }, type: (t, v) => typeInto(t("Message", "الرسالة"), v) },
   { name: "top-up amount (app state, Wallet)", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: (t, v) => typeInto(t("Amount (JOD)", "المبلغ (دينار)"), v) },
   { name: "name (app state, Profile)", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
   { name: "full name (app state, Sign up)", pre: async (t) => { await startApp("en"); await press(t("Sign up", "إنشاء حساب")); }, type: (t, v) => typeInto(t("Full name", "الاسم الكامل"), v) },
@@ -111,7 +115,7 @@ describe("keystroke budget", () => {
 describe("chat budget", () => {
   it("C1: a keystroke in the chat renders and walks the same however many messages are shown", async () => {
     await atHome(en);
-    await press(en("Message driver", "مراسلة السائق"));
+    await openDriverChat(en);
     // find the input and the send button once and reuse them (a query per message would walk the whole tree)
     const input = screen.getByLabelText(en("Message", "الرسالة"));
     const sendButton = screen.getByRole("button", { name: en("Send message", "إرسال الرسالة") });

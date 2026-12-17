@@ -25,18 +25,22 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { StyleSheet } from "react-native";
 import { screen } from "@testing-library/react-native";
-import { apiError, booking, driverRide, request, rideSummary } from "../apiFixtures";
+import { acceptedBooking, apiError, booking, driverRide, request, rideSummary } from "../apiFixtures";
 import {
   planRide,
   login,
   makeTr,
   mockApi,
   pickDateTime,
+  openDriverChat,
   openTab,
+  planSearch,
   press,
   pressLabel,
+  pressRole,
   rideSteps,
   searchRides,
+  searchSteps,
   rows,
   startApp,
   tabs,
@@ -156,7 +160,11 @@ const SCREENS: [string, Nav][] = [
     await press(t("Verify", "تحقق"));
   }],
   ["home", atHome],
-  ["rides", async (l, t) => { await atHome(l, t); await openTab(tabs.rides(t)); }],
+  // the passenger's search steps (docs/PASSENGER_UI_PLAN.md): the pick-up picker with its address loaded, the drop-off picker,
+  // then Find a ride with both places (the route loaded) before searching
+  ["search-pick-up", async (l, t) => { await atHome(l, t); await pressRole("button", searchSteps.findRide(t)); await wait(450); }],
+  ["search-drop-off", async (l, t) => { await atHome(l, t); await pressRole("button", searchSteps.findRide(t)); await wait(450); await press(searchSteps.confirmPickUp(t)); await wait(450); }],
+  ["rides", async (l, t) => { await atHome(l, t); await planSearch(l, t); }],
   ["rides-searched", searched],
   ["ride-detail", async (l, t) => { await searched(l, t); await press(t("View ride", "عرض الرحلة")); }],
   ["booking", async (l, t) => {
@@ -168,14 +176,20 @@ const SCREENS: [string, Nav][] = [
   ["booking-accepted", async (l, t) => { await atHome(l, t); await press(t("Open", "فتح"), 1); }],
   ["booking-rejected", async (l, t) => { mockApi.on("GET /bookings/31", 200, { data: booking({ status: "rejected", reasonCode: "PICKUP_TOO_FAR" }) }); await atHome(l, t); await press(t("Open", "فتح"), 0); }],
   ["home-no-bookings", async (l, t) => { mockApi.on("GET /bookings/mine", 200, { data: [], meta: { page: 1, pageSize: 50, hasMore: false } }); await atHome(l, t); }],
-  ["map-passenger", async (l, t) => { await atHome(l, t); await openTab(tabs.map(t)); }],
+  // the trip map, opened from an accepted booking; and Home with a trip under way (its card stands out)
+  ["map-passenger", async (l, t) => { await atHome(l, t); await press(t("Open", "فتح"), 1); await press(t("Open the trip map", "فتح خريطة الرحلة")); }],
+  ["home-trip-under-way", async (l, t) => {
+    mockApi.on("GET /bookings/mine", 200, { data: [booking(), acceptedBooking({ status: "on_board", ride: { ...acceptedBooking().ride, status: "in_progress" } })], meta: { page: 1, pageSize: 50, hasMore: false } });
+    await atHome(l, t);
+  }],
   ["wallet", async (l, t) => { await atHome(l, t); await press(t("Charge account", "شحن المحفظة")); }],
   ["alerts", async (l, t) => { await atHome(l, t); await pressLabel(t("Notifications", "الإشعارات")); }],
   ["settings", atSettings],
   ["profile", async (l, t) => { await atSettings(l, t); await press("Maya Al-Salem"); }],
   ["security", async (l, t) => { await atSettings(l, t); await press(rows.security(t)); }],
   ["support", async (l, t) => { await atSettings(l, t); await press(rows.help(t)); }],
-  ["history", async (l, t) => { await atHome(l, t); await press(t("View ride history", "عرض سجل الرحلات")); }],
+  // the passenger's Activity tab (it replaced the Map tab and Ride history)
+  ["activity-passenger", async (l, t) => { await atHome(l, t); await openTab(tabs.activity(t)); }],
   // the application form (the server says this user never applied) and the status of an approved driver
   ["driver-apply", async (l, t) => { await atSettings(l, t); mockApi.on("GET /driver/profile", 404, apiError("NOT_A_DRIVER")); await press(rows.driverProfile(t)); }],
   ["driver-profile", async (l, t) => { await atSettings(l, t); await press(rows.driverProfile(t)); }],
@@ -197,7 +211,10 @@ const SCREENS: [string, Nav][] = [
   ["requests", async (l, t) => { await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
   // the driver's Activity tab (it replaced the driver's Map tab; docs/DRIVER_UI_PLAN.md)
   ["activity", async (l, t) => { await atDriver(l, t); await openTab(tabs.activity(t)); }],
-  ["conversation", async (l, t) => { await atHome(l, t); await press(t("Message driver", "مراسلة السائق")); }],
+  ["conversation", async (l, t) => { await atHome(l, t); await openDriverChat(t); }],
+  // the passenger's Messages: the drivers, and the requests waiting for an answer
+  ["messages-passenger", async (l, t) => { await atHome(l, t); await openTab(tabs.messages(t)); }],
+  ["messages-passenger-requests", async (l, t) => { await atHome(l, t); await openTab(tabs.messages(t)); await pressRole("button", t("Requests", "الطلبات")); }],
   ["requests-waiting", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
   ["driver-ride-passengers", async (l, t) => { driverWithPeople(); await atDriver(l, t); await press(t("Open", "فتح")); }],
   ["messages-list", async (l, t) => { driverWithPeople(); await atDriver(l, t); await openTab(tabs.messages(t)); }],

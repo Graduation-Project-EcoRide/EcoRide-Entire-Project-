@@ -14,7 +14,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A1 | Launch the app | Login screen on a green background, EcoRide brand, **language toggle visible at the bottom** | | | |
 | A2 | Tap the language toggle on login | Whole screen switches language; text and fields right-aligned in Arabic; toggle label flips | | | |
 | A3 | Login with empty fields | Notice: enter your Jordanian mobile number and your password; nothing is sent | | | |
-| A4 | Login with a seed account (`0791000003`, `Test@1234`) | Home of the account's last mode; greeting shows the backend's name; the session is kept | | | |
+| A4 | Login with a seed account (`0791000003`, `Test@1234`) | Home of the account's last mode; Settings shows the backend's name; the session is kept | | | |
 | A5 | Log out (section H), return to login | Password field is empty | | | |
 | A6 | Sign up with a 1-character name | Notice: enter your name, a Jordanian mobile and a valid password; nothing is sent | | | |
 | A7 | Sign up with a valid name, a new `07` number and `Passw0rd1` | A code is sent (backend log); OTP screen | | | |
@@ -23,7 +23,7 @@ Run this on the **current** app (Phase 1 code, before any Phase 2 change) and re
 | A10 | OTP: wait and watch the timers | "Resend available in Ns" counts down from the server's wait (60); "Code expires in 5:00" counts down | | | |
 | A11 | OTP: at 0 seconds of resend | "Resend code" appears; tapping asks the server for a new code, restarts both timers and shows "A new code was sent" | | | |
 | A12 | OTP: let expiry reach 0:00, then Verify | Notice that the code expired; no navigation | | | |
-| A13 | OTP: enter the code from the backend log (sign-up) and Verify | Signed in; Home; the entered name appears in the greeting | | | |
+| A13 | OTP: enter the code from the backend log (sign-up) and Verify | Signed in; Home; the entered name is on Settings | | | |
 | A13b | Resend while the server says "too soon" | The wait restarts from the server's seconds, with a notice | | | |
 | A14 | Forgot password: empty phone, Continue | Notice: enter a valid Jordanian mobile number | | | |
 | A15 | Forgot password: valid phone, Continue, a 5-digit code, Verify | A code is sent; "Set a new password" screen (the code is checked with the new password) | | | |
@@ -58,23 +58,27 @@ Test each with **both** the on-screen arrow and the Android Back button.
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| C1 | Home | Greeting, balance, the active bookings with their real states (Pending, Booked, On board), one bell icon | | | |
-| C2 | Home: a pending booking; an accepted one | "Chat after acceptance" does nothing; "Message driver" opens the conversation | | | |
+| C1 | Home | Balance, the Find a ride button, My bookings with their real states (Pending, Booked, On board), one bell icon; no greeting | | | |
+| C2 | Home cards; the Messages tab | No chat button on Home. Messages: the accepted driver under Drivers, the pending request under Requests; a card opens the conversation | | | |
 | C3 | Home with no booking | "You have no active bookings" | | | |
 | C4 | Home: Open on a booking | The Booking screen; Back returns to Home | | | |
-| C5 | Home: "Charge account" / "View all" / "View ride history" | Wallet / History / History | | | |
-| C6 | Home: "Find a ride" | Rides tab | | | |
-| C7 | Rides: Search with one place empty | Notice: choose both locations; nothing is asked of the server | | | |
-| C8 | Rides: Search with both places and a day | The matching rides: driver, rating, vehicle, departure, seats left, fare range | | | |
+| C5 | Home: "Charge account"; the Activity tab | Wallet; Activity lists "Your trips" (no Ride history on Home or in Settings) | | | |
+| C6 | Home: "Find a ride" | The pick-up on the full-screen map (green), then the drop-off, then Find a ride with both places and the road route (distance, time) | | | |
+| C7 | The search steps: change a place, then Back | Tapping a place on Find a ride opens its picker and Confirm returns there; Back goes drop-off, pick-up, Home | | | |
+| C8 | Find a ride: Search with a day | The matching rides: driver, rating, vehicle, departure, seats left, fare range | | | |
 | C9 | Open a ride | Ride details: driver profile and reviews, vehicle, route, the map, seats, fare | | | |
 | C10 | Ride details: switch Wallet / Cash | Selection highlights | | | |
 | C11 | Ride details: "Request to join" | The pending Booking screen with the time left | | | |
 | C12 | Booking: payment | The chosen method is selected | | | |
 | C13 | Booking: "Open wallet", then Back | Wallet, then Booking | | | |
-| C14 | Booking: "Back to rides" | Rides tab | | | |
-| C15 | Map tab (passenger) | "Trip map" and "No trip in progress" (the live trip comes in the trip phase) | | | |
+| C14 | Booking: "Back to Home" | Home | | | |
+| C15 | Booking (accepted): "Open the trip map" | "Your trip": the ride has not started yet, with the driver; there is no Map tab | | | |
 | C16 | (replaced by the real notifications: see section U below) | | | | |
-| C17 | History | The ended bookings from the server (section PY) | | | |
+| C17 | The Activity tab | The ended bookings from the server (section PY) | | | |
+| C18 | Home with a trip under way | That booking's card is tinted and outlined in green with "Your trip is under way"; "Open the trip" opens the trip map | | | |
+| C19 | Find a ride: no ride passes near both points | "No ride passes near both of your points that day", then the closest rides going your way in groups: passing near your pick-up, near your drop-off, other rides close to your route; each card says the walk at both ends (F55) | | | |
+| C20 | Open a nearby ride, Request to join | "This ride does not pass right by you" with where you board and get off (named by the address lookup); the request is sent with those points | | | |
+| C21 | Nothing goes your way in the next 7 days | "No ride goes your way in the next 7 days…" | | | |
 
 ## D. Wallet, profile, support, security, settings
 
@@ -99,7 +103,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| E1 | Settings → "Switch role" | Driver home; tab bar becomes Home / Messages / Map / Settings (teal header colors) | | | |
+| E1 | Settings → "Switch role" | Driver home; the same four tabs as the passenger (Home / Messages / Activity / Settings), in teal | | | |
 | E2 | Driver home | Available balance, create-ride button, the real upcoming rides (or "no upcoming rides") | | | |
 | E3 | "Create new ride" | Step 1: choose the start on the map | | | |
 | E7 | Driver home: "Manage requests" / "Manage" | Passenger requests; **the driver's Home tab is highlighted** (DI-09) | | | |
@@ -113,7 +117,7 @@ Test each with **both** the on-screen arrow and the Android Back button.
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| F1 | Home: "Message driver" on an accepted booking | The conversation: the other person on top, the history, mine on one side and theirs on the other | | | |
+| F1 | Messages tab: the accepted driver | The conversation: the other person on top, the history, mine on one side and theirs on the other | | | |
 | F2 | Send an empty or spaces-only message | Nothing is sent | | | |
 | F3 | Send "hello" | It is sent trimmed, appears on my side, the draft is cleared | | | |
 | F4 | Type or paste more than 1000 characters | The input stops at **1000 characters** (an emoji counts as one); the counter shows it | | | |
@@ -135,13 +139,13 @@ For each screen, open it and press the on-screen back arrow, then the Android Ba
 | G3 | Wallet (from Home) | Home | | |
 | G4 | Wallet (from Settings) | Settings | | |
 | G5 | Notifications (from bell) | Previous screen | | |
-| G6 | History | Previous screen | | |
+| G6 | Search pick-up (from Home) | Home | | |
 | G7 | Profile / Security / Support | Settings | | |
 | G8 | Driver apply | Settings | | |
 | G9 | Create ride | Driver home | | |
-| G10 | Chat (passenger) | Previous screen | | |
-| G11 | Chat (driver tab) | Driver home (tab screen, no history) | | |
-| G12 | Home, Rides, Map, Settings, Driver home, Requests (root screens) | Arrow: none. HW Back: leaves the app | | |
+| G10 | Conversation (passenger, from Messages) | Messages | | |
+| G11 | Trip map (from Booking) | Booking | | |
+| G12 | Home, Messages, Activity, Settings (both roles), Driver home, Requests (root screens) | Arrow: none. HW Back: leaves the app | | |
 | G13 | Each tab in the bottom bar | Opens that tab and clears history | | |
 
 ## H. Logout
@@ -164,7 +168,7 @@ In Arabic, check each screen and note whether things are mirrored **once** (corr
 |---|---|---|---|---|
 | I1 | Header (outside scroll): back arrow position | Arrow on the right, bell on the left | | |
 | I2 | Bottom tab bar order | First tab (Home) on the right | | |
-| I3 | Home greeting row | Greeting on the right, bell on the left | | |
+| I3 | Home's Find a ride row | The search circle on the right, the arrow on the left | | |
 | I4 | Ride card: avatar and chip positions | Avatar on the right, chip on the left | | |
 | I5 | Settings row: icon / text / chevron | Icon on the right, chevron (pointing left) on the left | | |
 | I6 | Auth header: title and back arrow alignment | Title right-aligned, back arrow on the right | | |
@@ -298,10 +302,10 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | TR3 | Start with the permission (`node live/tools/shift-ride.cjs <id>` brings a test ride into the window) | The ride starts and the active ride opens; the distance driven grows with the fixes | | | |
 | TR4 | Active ride: Arrived far away, then near | The metres to the pick-up; then On board and No-show (enabled after 10 minutes) | | | |
 | TR5 | Dropped off, then End ride | The fare (paid or not); End asks first and names who never boarded; the GPS stops | | | |
-| TR6 | Passenger: the Map tab during the ride | "Waiting for the driver", then the live position; after 15 s without a fix, "Last updated hh:mm:ss" | | | |
+| TR6 | Passenger: the trip map during the ride (Home, "Open the trip") | "Waiting for the driver", then the live position; after 15 s without a fix, "Last updated hh:mm:ss" | | | |
 | TR7 | Lose the connection and get it back | The passenger's map follows again (the ride room is joined again) | | | |
 | TR5b | End ride with a passenger paid from the wallet | "Rate your trip with …" right there on the ended ride | | | |
-| TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | Passenger: the Map tab. Driver: My ride (Start ride / Open the active ride) | | | |
+| TR8 | Tap RIDE_STARTED or DEPARTURE_SOON | Passenger: the trip map. Driver: My ride (Start ride / Open the active ride) | | | |
 
 ## PY. After the trip (integration Phase 10)
 
@@ -311,19 +315,16 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 | PY2 | Booking: a cash fare | "I paid in cash" confirms it; the driver is asked to confirm | | | |
 | PY3 | A paid trip | Rate it: stars required, review up to 500 characters, sent once; then "You rated this trip" | | | |
 | PY4 | Driver: My ride after the end, a cash fare | Confirm cash received, or Report not paid (explained if the passenger has not confirmed yet) | | | |
-| PY5 | Home with paid trips not rated | "Rate your trips"; rating one removes it | | | |
-| PY6 | History (passenger, driver) | The ended trips with outcome, fare, payment, ratings; "Show more"; "No ride history available" when empty | | | |
+| PY5 | The Activity tab with paid trips not rated (both roles) | "Waiting for your rating"; rating one removes it; Home has no rating card | | | |
+| PY6 | The Activity tab (passenger, driver) | The ended trips with outcome, fare, payment, ratings; "Show more"; "No ride history available" when empty | | | |
 | PY7 | Tap a payment notification | The booking (passenger) or My ride (driver) | | | |
 
 ## SF. Safety and support (integration Phase 11; automated in Jest, the device rows in the final pass)
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| SF1 | Booking (accepted): SOS | A confirmation, then the dialler with 911 (do not call); Support gets the alert | | | |
-| SF2 | SOS without a connection | "Will be sent when the connection is back"; sent after reconnecting | | | |
-| SF3 | Driver: SOS on the active ride | The ride and the last position are sent | | | |
-| SF4 | Share trip | The share sheet with the driver, vehicle, plate, route and arrival | | | |
-| SF5 | Help and support: a cash dispute | A booking must be chosen; "Request #id received" | | | |
-| SF6 | A request with an image | Sent; listed under My requests | | | |
-| SF7 | Open a request; Support resolves it | The status and the resolution, updated without leaving the screen | | | |
-| SF8 | A no-show booking | "Dispute the no-show" opens the form filled in | | | |
+| SF1 | Share trip | The share sheet with the driver, vehicle, plate, route and arrival | | | |
+| SF2 | Help and support: a cash dispute | A booking must be chosen; "Request #id received" | | | |
+| SF3 | A request with an image | Sent; listed under My requests | | | |
+| SF4 | Open a request; Support resolves it | The status and the resolution, updated without leaving the screen | | | |
+| SF5 | A no-show booking | "Dispute the no-show" opens the form filled in | | | |

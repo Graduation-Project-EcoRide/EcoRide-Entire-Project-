@@ -108,7 +108,7 @@ export function AppShell() {
     return false;
   });
 
-  const showTabs = showsTabBar(screen, isDriver);
+  const showTabs = showsTabBar(screen);
 
   if (booting) {
     return (

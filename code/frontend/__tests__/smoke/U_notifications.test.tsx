@@ -10,7 +10,6 @@
  * U6  a card opens its screen (or Home when its screen is built in a later phase)
  * U7  the list belongs to the signed-in user
  * U8  a maintenance announcement is a banner on the home screens until dismissed
- * U9  the greeting follows the Jordan time of day
  */
 import { describe, expect, it, jest } from "@jest/globals";
 import * as SecureStore from "expo-secure-store";
@@ -263,19 +262,4 @@ describe("U. Live connection and notifications", () => {
     expect(hasText("Planned maintenance on 2026-12-20 02:00 (Jordan time): Server upgrade")).toBe(true);
     expect(dots()).toBeGreaterThan(0);
   });
-
-  const greetings: [id: string, utc: string, en: string, ar: string][] = [
-    ["U9a", "2026-12-12T07:00:00Z", "Good morning,", "صباح الخير،"], // 10:00 in Jordan
-    ["U9b", "2026-12-12T12:00:00Z", "Good afternoon,", "مساء الخير،"], // 15:00
-    ["U9c", "2026-12-12T17:00:00Z", "Good evening,", "مساء الخير،"], // 20:00
-    ["U9d", "2026-12-12T21:30:00Z", "Good morning,", "صباح الخير،"], // 00:30 the next day in Jordan
-  ];
-  for (const [id, utc, en, ar] of greetings) {
-    forLangs(id, `the greeting at ${utc} (Jordan is UTC+3)`, async ({ lang, t }) => {
-      jest.setSystemTime(new Date(utc));
-      await startApp(lang);
-      await login(t);
-      expect(hasText(t(en, ar))).toBe(true);
-    });
-  }
 });

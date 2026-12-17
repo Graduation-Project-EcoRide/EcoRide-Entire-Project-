@@ -10,6 +10,7 @@ import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
 import {
   forLangs,
+  hasText,
   isAt,
   login,
   openTab,
@@ -33,20 +34,21 @@ describe("O. The role does not change by navigating", () => {
     expect(isAt.chat(t)).toBe(true);
     await openTab(tabs.home(t));
     expect(isAt.driverHome(t)).toBe(true);
-    // still the driver tab bar: Messages is there, Rides is not
-    expect(screen.getByRole("tab", { name: tabs.messages(t) })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: tabs.rides(t) })).toBeNull();
+    // still the driver: the same four tabs as the passenger, but Activity lists the rides driven
+    await openTab(tabs.activity(t));
+    expect(hasText(t("Rides you drove", "الرحلات التي قدتها"))).toBe(true);
   });
 
-  forLangs("O2", "a passenger never gets the driver tab bar or a driver screen from the tabs", async ({ lang, t }) => {
+  forLangs("O2", "a passenger never gets a driver screen from the tabs (both roles have the same four tabs)", async ({ lang, t }) => {
     await startApp(lang);
     await login(t);
-    for (const tab of [tabs.rides(t), tabs.map(t), tabs.settings(t), tabs.home(t)]) {
+    for (const tab of [tabs.messages(t), tabs.activity(t), tabs.settings(t), tabs.home(t)]) {
       await openTab(tab);
-      expect(screen.queryByRole("tab", { name: tabs.messages(t) })).toBeNull();
-      expect(screen.getByRole("tab", { name: tabs.rides(t) })).toBeTruthy();
+      expect(screen.queryByRole("tab", { name: t("Rides", "الرحلات") })).toBeNull();
+      expect(screen.queryByRole("tab", { name: t("Map", "الخريطة") })).toBeNull();
       expect(isAt.driverHome(t)).toBe(false);
       expect(isAt.requests(t)).toBe(false);
+      expect(hasText(t("Rides you drove", "الرحلات التي قدتها"))).toBe(false);
     }
     expect(isAt.home(t)).toBe(true);
   });

@@ -1,5 +1,5 @@
 /**
- * Live, integration Phase 11: safety and support (src/api/support.ts) against the real backend: SOS, a ticket with a PDF and its
+ * Live, integration Phase 11: safety and support (src/api/support.ts) against the real backend: a ticket with a PDF and its
  * notifications, a resolution by Support, and a cash dispute without a booking.
  */
 import fs from "fs";
@@ -8,7 +8,7 @@ import path from "path";
 import { pathToFileURL } from "url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import { ApiError, setAuthToken } from "../src/api/client";
-import { createTicket, getTicket, myTickets, sendSos } from "../src/api/support";
+import { createTicket, getTicket, myTickets } from "../src/api/support";
 import { connectSocket, disconnectSocket, getSocket } from "../src/realtime/socket";
 
 type Stack = { baseUrl: string; post: (token: string | null, path: string, body?: unknown) => Promise<{ status: number; body: { data: unknown } }>; stop: () => Promise<void> };
@@ -70,25 +70,6 @@ afterAll(async () => {
 });
 
 describe("live: safety and support (Phase 11)", () => {
-  it("an SOS of an accepted booking opens a high-priority ticket; a second press is the same ticket; no live booking is refused", async () => {
-    const driver = await e2e.becomeDriver(stack, await e2e.registerUser(stack, "Sos Driver"));
-    await e2e.topUp(stack, driver, "20.00");
-    const passenger = await e2e.registerUser(stack, "Sos Passenger");
-    await e2e.topUp(stack, passenger, "10.00");
-    const ride = await e2e.createRide(stack, driver);
-    const booking = await e2e.findAndRequest(stack, passenger, ride);
-    await e2e.accept(stack, driver, booking.id);
-    as(passenger);
-    const first = await sendSos({ bookingId: booking.id, lng: 35.9, lat: 31.95, occurredAt: new Date().toISOString() });
-    const again = await sendSos({ bookingId: booking.id, occurredAt: new Date().toISOString() });
-    expect(again.ticketId).toBe(first.ticketId);
-    const ticket = await getTicket(first.ticketId);
-    expect(ticket).toMatchObject({ category: "sos", priority: "high" });
-    const stranger = await e2e.registerUser(stack, "No Booking");
-    as(stranger);
-    expect((await refused(sendSos({ bookingId: booking.id, occurredAt: new Date().toISOString() }))).status).toBe(422);
-  });
-
   it("a ticket with a PDF: TICKET_RECEIVED, listed; Support resolves it: TICKET_RESOLVED with the resolution", async () => {
     const user = await e2e.registerUser(stack, "Ticket User");
     const file = path.join(folder, "receipt.pdf");

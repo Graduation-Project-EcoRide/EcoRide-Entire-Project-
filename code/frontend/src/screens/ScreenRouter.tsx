@@ -1,6 +1,5 @@
 import { WalletScreen } from "./shared/WalletScreen";
 import { AlertsScreen } from "./shared/AlertsScreen";
-import { HistoryScreen } from "./shared/HistoryScreen";
 import { HomeScreen } from "./passenger/HomeScreen";
 import { RidesScreen } from "./passenger/RidesScreen";
 import { RideDetailScreen } from "./passenger/RideDetailScreen";
@@ -16,7 +15,8 @@ import { MapScreen } from "./shared/MapScreen";
 import { DriverApplyScreen } from "./driver/DriverApplyScreen";
 import { DriverHomeScreen } from "./driver/DriverHomeScreen";
 import { DriverRideScreen } from "./driver/DriverRideScreen";
-import { ActivityScreen } from "./driver/ActivityScreen";
+import { ActivityScreen } from "./shared/ActivityScreen";
+import { SearchPickScreen } from "./passenger/SearchPickScreen";
 import { ActiveRideScreen } from "./driver/ActiveRideScreen";
 import { OfferRideScreen } from "./driver/OfferRideScreen";
 import { RidePickScreen } from "./driver/RidePickScreen";
@@ -40,6 +40,11 @@ export function ScreenRouter() {
       return <AuthScreen />;
     case "home":
       return <HomeScreen />;
+    // the passenger's search steps: each picker gets its own key, so the map starts fresh for every step
+    case "searchPickUp":
+      return <SearchPickScreen key="pickup" which="pickup" />;
+    case "searchDropOff":
+      return <SearchPickScreen key="dropoff" which="dropoff" />;
     case "rides":
       return <RidesScreen />;
     case "rideDetail":
@@ -66,8 +71,6 @@ export function ScreenRouter() {
       return <DeleteAccountScreen />;
     case "support":
       return <SupportScreen />;
-    case "history":
-      return <HistoryScreen />;
     case "activity":
       return <ActivityScreen />;
     case "activeRide":

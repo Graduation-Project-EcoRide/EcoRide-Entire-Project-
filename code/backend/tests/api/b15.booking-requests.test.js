@@ -101,6 +101,34 @@ describe('search', () => {
     expect(today.body.data.alternativeTimes.map(r => r.rideId)).toContain(4);
   });
 
+  test('F55: no exact match gives the nearby rides with where to meet them, and a request at those points is accepted', async () => {
+    const rideId = await directRide(3 * 24 * HOUR);
+    const date = ammanToday(at(3 * 24 * HOUR));
+    const pickup = { lng: 35.87, lat: 31.9545 }; // 500 m from the A-B line: within the match radius
+    const dropoff = { lng: 35.93, lat: 31.977 }; // 3 km from it: outside
+    const res = await search(SARA, pickup, dropoff, date);
+    expect(res.status).toBe(200);
+    expect(res.body.data.rides.map(r => r.rideId)).not.toContain(rideId);
+    const item = res.body.data.nearby.find(r => r.rideId === rideId);
+    expect(item).toMatchObject({ matchType: 'pickup', meetPickup: { lng: expect.any(Number), lat: expect.any(Number) }, meetDropoff: { lng: expect.any(Number), lat: expect.any(Number) } });
+    expect(item.dropoffDistanceM).toBeGreaterThan(1000);
+    expect(item.meetPickup.lat).toBeCloseTo(31.95, 4); // on the straight A-B route
+    expect(item.meetDropoff.lat).toBeCloseTo(31.95, 4);
+    // the passenger requests the ride at the meeting points: the route check passes
+    const passenger = await makeUser();
+    const asked = await ask(passenger, want(rideId, { pickup: { address: 'Meet here', ...item.meetPickup }, dropoff: { address: 'Leave here', ...item.meetDropoff } }));
+    expect(asked.status).toBe(201);
+    expect(asked.body.data.plannedKm).toBeCloseTo(item.segmentKm, 1);
+    // their own points are still refused, as before (F55 does not loosen the booking rule)
+    const other = await makeUser();
+    const own = await ask(other, want(rideId, { pickup: { address: 'p', ...pickup }, dropoff: { address: 'd', ...dropoff } }));
+    expect([own.status, own.body.error.code]).toEqual([422, 'ROUTE_DOES_NOT_MATCH']);
+    // exact results say so, and they have the meeting points too
+    const exact = await search(SARA, ABDALI, SHMEISANI, r4Date());
+    expect(exact.body.data.rides[0].matchType).toBe('exact');
+    expect(exact.body.data.nearby).toEqual([]);
+  });
+
   test('the date must be from today to 7 days ahead; bad input is 422', async () => {
     const plus = d => new Date(ctx.clock.now().getTime() + d * 24 * HOUR);
     const late = await search(SARA, ABDALI, SHMEISANI, ammanToday(plus(8)));

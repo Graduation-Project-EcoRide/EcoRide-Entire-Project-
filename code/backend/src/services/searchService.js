@@ -10,6 +10,8 @@ const { DEPARTURE_MAX_LEAD_DAYS } = require('../config/rules');
 
 const MIN = 60 * 1000;
 const round2 = n => Math.round(n * 100) / 100;
+const round6 = n => Math.round(n * 1e6) / 1e6; // about 0.1 m, like every coordinate in an answer
+const pointOf = ([lng, lat]) => ({ lng: round6(lng), lat: round6(lat) });
 
 // The Jordan calendar date `days` after `dateStr`.
 const addDays = (dateStr, days) => {
@@ -31,21 +33,26 @@ function toItem(c, ratings) {
     dropoffDistanceM: Math.round(c.match.dropoffDistanceM),
     segmentKm: round2(c.match.segmentKm),
     fareRange: { min: fromCents(c.fare.min), max: fromCents(c.fare.max) },
+    // F55: "exact" passes near both points; otherwise the tier of the wider search, and where to meet and leave the ride
+    matchType: c.tier || 'exact',
+    meetPickup: pointOf(c.match.pickupOnRoute),
+    meetDropoff: pointOf(c.match.dropoffOnRoute),
   };
 }
 
-// pickup and dropoff are { lng, lat }; date is 'YYYY-MM-DD' (Jordan). Returns { rides, alternativeTimes }.
+// pickup and dropoff are { lng, lat }; date is 'YYYY-MM-DD' (Jordan). Returns { rides, alternativeTimes, nearby }.
 async function search(deps, userId, { pickup, dropoff, date }, now) {
   const today = ammanToday(now);
   if (date < today || date > addDays(today, DEPARTURE_MAX_LEAD_DAYS)) {
     throw new AppError('DATE_OUT_OF_RANGE', `Choose a date from today up to ${DEPARTURE_MAX_LEAD_DAYS} days ahead.`, { from: today, to: addDays(today, DEPARTURE_MAX_LEAD_DAYS) });
   }
   const { startUtc, endUtc } = ammanDayRange(date);
-  const { rides, alternativeTimes } = await searchRides(deps.pool, {
+  const { rides, alternativeTimes, nearby } = await searchRides(deps.pool, {
     pickup: [pickup.lng, pickup.lat], dropoff: [dropoff.lng, dropoff.lat], dayStartUtc: startUtc, dayEndUtc: endUtc, now, excludeDriverId: userId,
   });
-  const ratings = await ratingRepo.driverSummaries(deps.pool, [...rides, ...alternativeTimes].map(r => r.driver_id));
-  return { rides: rides.map(r => toItem(r, ratings)), alternativeTimes: alternativeTimes.map(r => toItem(r, ratings)) };
+  const ratings = await ratingRepo.driverSummaries(deps.pool, [...rides, ...alternativeTimes, ...nearby].map(r => r.driver_id));
+  const items = list => list.map(r => toItem(r, ratings));
+  return { rides: items(rides), alternativeTimes: items(alternativeTimes), nearby: items(nearby) };
 }
 
 module.exports = { search };

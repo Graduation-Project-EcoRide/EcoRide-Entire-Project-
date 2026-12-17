@@ -90,6 +90,7 @@ const MESSAGES: Partial<Record<ErrorCode, readonly [string, string]>> = {
   NOT_ON_BOARD: ["The passenger is not on board.", "الراكب ليس على متن الرحلة."],
   NO_SHOW_TOO_EARLY: ["A no-show can be marked 10 minutes after the arrival.", "يمكن تسجيل عدم الحضور بعد 10 دقائق من الوصول."],
   TOO_FAR_FROM_PICKUP: ["You are too far from the pick-up. Come within 150 m.", "أنت بعيد عن نقطة الانطلاق. اقترب إلى 150 م."],
+  // the backend still defines it; the app no longer has an SOS button, so it never receives it today
   SOS_NOT_AVAILABLE: ["SOS works during an accepted booking or a ride in progress.", "يعمل زر الطوارئ أثناء حجز مقبول أو رحلة جارية."],
   BOOKING_REQUIRED: ["Choose the booking this request is about.", "اختر الحجز الذي يخصه هذا الطلب."],
   NO_SHOW_DISPUTE_WINDOW_CLOSED: ["A no-show can be disputed within 48 hours only.", "يمكن الاعتراض على عدم الحضور خلال 48 ساعة فقط."],

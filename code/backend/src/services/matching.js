@@ -13,10 +13,16 @@ function matchRoute(routeCoords, pickup, dropoff, radiusM) {
   const p = turf.point(pickup), d = turf.point(dropoff);
   const pickupDistanceM = turf.pointToLineDistance(p, line, { units: 'meters' });
   const dropoffDistanceM = turf.pointToLineDistance(d, line, { units: 'meters' });
-  const pickupAlongKm = turf.nearestPointOnLine(line, p, { units: 'kilometers' }).properties.location;
-  const dropoffAlongKm = turf.nearestPointOnLine(line, d, { units: 'kilometers' }).properties.location;
+  const pickupNearest = turf.nearestPointOnLine(line, p, { units: 'kilometers' });
+  const dropoffNearest = turf.nearestPointOnLine(line, d, { units: 'kilometers' });
+  const pickupAlongKm = pickupNearest.properties.location;
+  const dropoffAlongKm = dropoffNearest.properties.location;
   const matched = pickupDistanceM <= radiusM && dropoffDistanceM <= radiusM && pickupAlongKm < dropoffAlongKm;
-  return { matched, pickupDistanceM, dropoffDistanceM, pickupAlongKm, dropoffAlongKm, segmentKm: Math.max(dropoffAlongKm - pickupAlongKm, 0) };
+  return {
+    matched, pickupDistanceM, dropoffDistanceM, pickupAlongKm, dropoffAlongKm, segmentKm: Math.max(dropoffAlongKm - pickupAlongKm, 0),
+    // F55: the points of the route nearest to the pickup and the dropoff ([lng, lat]), where a passenger meets and leaves the ride
+    pickupOnRoute: pickupNearest.geometry.coordinates, dropoffOnRoute: dropoffNearest.geometry.coordinates,
+  };
 }
 
 // Rate as integer thousandths of a JOD per km: '0.100' or 0.1 -> 100. More than 3 decimals is an error.

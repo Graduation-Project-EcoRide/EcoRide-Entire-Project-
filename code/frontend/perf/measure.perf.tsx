@@ -12,19 +12,21 @@ import fs from "fs";
 import path from "path";
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
 import * as SecureStore from "expo-secure-store";
-import { apiError, place } from "../__tests__/apiFixtures";
+import { apiError } from "../__tests__/apiFixtures";
 import {
   advance,
   arrowBack,
   login,
   makeTr,
   mockApi,
+  openDriverChat,
   openTab,
   planRide,
+  planSearch,
   press,
   rideSteps,
-  choosePlace,
   searchRides,
+  searchSteps,
   settle,
   wait,
   pressLabel,
@@ -172,24 +174,24 @@ const MOUNTS: Mount[] = [
   { name: "forgot (phone)", pre: async () => startApp("en"), last: async (t) => press(t("Forgot password?", "هل نسيت كلمة المرور؟")) },
   { name: "forgot (new password)", pre: async (t) => { await startApp("en"); await press(t("Forgot password?", "هل نسيت كلمة المرور؟")); await typeInto(t("Phone number", "رقم الهاتف"), "0790000000"); await press(t("Continue", "متابعة")); await typeInto(t("Verification code", "رمز التحقق"), "12345"); }, last: async (t) => press(t("Verify", "تحقق")) },
   { name: "home", pre: async () => { await startApp("en"); await typeIntoPlaceholder("07X XXX XXXX", "0790000000"); await typeIntoPlaceholder("••••••••", "abc123"); }, last: async (t) => press(t("Login", "تسجيل الدخول")) },
-  { name: "rides", pre: atHome, last: async (t) => openTab(tabs.rides(t)) },
-  { name: "rides (searched)", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); await choosePlace(t("Pick-up location", "موقع الانطلاق"), "Abd", place("Abdali").address); await choosePlace(t("Drop-off location", "الوجهة"), "Univ", place("University").address); }, last: async (t) => press(t("Search rides", "ابحث عن رحلات")) },
+  { name: "search pick-up (map)", pre: atHome, last: async (t) => pressRole("button", searchSteps.findRide(t)) },
+  { name: "rides (searched)", pre: async (t) => { await atHome(t); await planSearch("en", t); }, last: async (t) => press(t("Search rides", "ابحث عن رحلات")) },
   { name: "ride detail", pre: searched, last: async (t) => press(t("View ride", "عرض الرحلة")) },
   { name: "booking", pre: viewRide, last: async (t) => press(t("Request to join", "طلب الانضمام")) },
-  { name: "map (passenger)", pre: atHome, last: async (t) => openTab(tabs.map(t)) },
+  { name: "trip map (passenger)", pre: async (t) => { await atHome(t); await press(t("Open", "فتح"), 1); }, last: async (t) => press(t("Open the trip map", "فتح خريطة الرحلة")) },
   { name: "wallet", pre: atHome, last: async (t) => press(t("Charge account", "شحن المحفظة")) },
   { name: "alerts", pre: atHome, last: async (t) => pressLabel(t("Notifications", "الإشعارات")) },
   { name: "settings", pre: atHome, last: async (t) => openTab(tabs.settings(t)) },
   { name: "profile", pre: atSettings, last: async () => press("Maya Al-Salem") },
   { name: "security", pre: atSettings, last: async (t) => press(rows.security(t)) },
   { name: "support", pre: atSettings, last: async (t) => press(rows.help(t)) },
-  { name: "history", pre: atHome, last: async (t) => press(t("View ride history", "عرض سجل الرحلات")) },
+  { name: "activity (passenger)", pre: atHome, last: async (t) => openTab(tabs.activity(t)) },
   { name: "driver apply", pre: atSettings, last: async (t) => press(rows.driverProfile(t)) },
   { name: "driver home", pre: atSettings, last: async (t) => press(rows.switchRole(t)) },
   { name: "offer ride", pre: atDriver, last: async (t) => press(t("Create new ride", "إنشاء رحلة جديدة")) },
   { name: "requests", pre: atDriver, last: async (t) => press(t("Manage requests", "إدارة الطلبات")) },
-  { name: "map (driver)", pre: atDriver, last: async (t) => openTab(tabs.map(t)) },
-  { name: "chat", pre: atHome, last: async (t) => press(t("Message driver", "مراسلة السائق")) },
+  { name: "activity (driver)", pre: atDriver, last: async (t) => openTab(tabs.activity(t)) },
+  { name: "chat", pre: async (t) => { await atHome(t); await openTab(tabs.messages(t)); }, last: async () => press("Sam Khoury") },
   { name: "logout dialog", pre: atSettings, last: async (t) => press(t("Log out", "تسجيل الخروج")) },
 ];
 
@@ -218,9 +220,8 @@ const FIELDS: Field[] = [
   { name: "otp", domain: "auth", pre: toOtp, type: byLabel("Verification code", "رمز التحقق"), text: "12345" },
   { name: "newPassword", domain: "auth", pre: toForgotReset, type: byLabel("New password", "كلمة المرور الجديدة") },
   { name: "confirmPassword", domain: "auth", pre: toForgotReset, type: byLabel("Confirm new password", "تأكيد كلمة المرور الجديدة") },
-  { name: "pickup", domain: "ride", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: byLabel("Pick-up location", "موقع الانطلاق") },
-  { name: "dropoff", domain: "ride", pre: async (t) => { await atHome(t); await openTab(tabs.rides(t)); }, type: byLabel("Drop-off location", "الوجهة") },
-  { name: "chatDraft", domain: "chat", pre: async (t) => { await atHome(t); await press(t("Message driver", "مراسلة السائق")); }, type: byLabel("Message", "الرسالة") },
+  { name: "searchPlace (passenger map picker)", domain: "ride", pre: async (t) => { await atHome(t); await pressRole("button", searchSteps.findRide(t)); await wait(450); }, type: byLabel("Search for a place", "ابحث عن مكان") },
+  { name: "chatDraft", domain: "chat", pre: async (t) => { await atHome(t); await openDriverChat(t); }, type: byLabel("Message", "الرسالة") },
   { name: "nameDraft", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press("Maya Al-Salem"); }, type: byLabel("Full name", "الاسم الكامل") },
   { name: "topUpAmount", domain: "wallet/support", pre: async (t) => { await atHome(t); await press(t("Charge account", "شحن المحفظة")); }, type: byLabel("Amount (JOD)", "المبلغ (دينار)") },
   { name: "supportDescription", domain: "wallet/support", pre: async (t) => { await atSettings(t); await press(rows.help(t)); }, type: byLabel("Describe the issue", "صف المشكلة") },
@@ -295,8 +296,8 @@ describe("Phase 4 measurements", () => {
     otherResults["back (ride detail -> rides)"] = await record(() => arrowBack(en));
     await freshDevice();
     await atHome(en);
-    otherResults["tab switch (Home -> Rides)"] = await record(() => openTab(tabs.rides(en)));
-    otherResults["tab switch (Rides -> Settings)"] = await record(() => openTab(tabs.settings(en)));
+    otherResults["tab switch (Home -> Messages)"] = await record(() => openTab(tabs.messages(en)));
+    otherResults["tab switch (Messages -> Settings)"] = await record(() => openTab(tabs.settings(en)));
     otherResults["language toggle (Settings, en -> ar)"] = await record(() => press(rows.language(en)));
     await freshDevice();
     await atSettings(en);
@@ -330,7 +331,7 @@ describe("Phase 4 measurements", () => {
 
   it("M-chat: typing cost as the chat grows", async () => {
     await atHome(en);
-    await press(en("Message driver", "مراسلة السائق"));
+    await openDriverChat(en);
     // find the input and the send button once and reuse them: a query per message would measure the testing
     // library (which walks the whole tree on every query), not the app
     const input = screen.getByLabelText(en("Message", "الرسالة"));

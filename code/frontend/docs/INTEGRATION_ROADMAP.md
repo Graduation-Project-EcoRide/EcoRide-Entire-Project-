@@ -701,6 +701,8 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
 
 ## Phase 11. Safety and support
 
+> **Changed on 2026-12-17 (owner decision): the SOS was removed from the app** (the button, the 911 dialler shortcut, the offline resend `src/safety/sos.ts`, `sendSos`, their tests and the SF1-SF4 smoke tests). Everything below that says SOS is the history of this phase. The backend's `POST /support/sos` and its admin handling were left in place and are not used by the app.
+
 **Goal.** SOS (FR26, UC-25), trip sharing (FR26), support requests and the ticket list (UC-08), the no-show dispute (FR22).
 
 **Needs.** Phase 9 (Phase 10 is not required).

@@ -209,7 +209,6 @@ describe("D. Wallet, profile, support, security, settings", () => {
     await atSettings(lang, t);
     const cases: [string, (t: Tr) => boolean][] = [
       [rows.wallet(t), isAt.wallet],
-      [rows.history(t), isAt.history],
       [rows.notifications(t), isAt.alerts],
       [rows.security(t), isAt.security],
       [rows.help(t), isAt.support],

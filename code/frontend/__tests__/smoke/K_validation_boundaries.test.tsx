@@ -9,19 +9,22 @@
  */
 import { afterEach, beforeEach, describe, expect, jest } from "@jest/globals";
 import { screen } from "@testing-library/react-native";
-import { place } from "../apiFixtures";
+import { apiError, place } from "../apiFixtures";
 import {
   advance,
-  choosePlace,
   forLangs,
   hasText,
   isAt,
   login,
   mockApi,
+  dragMap,
+  isDisabled,
+  openDriverChat,
   openTab,
   press,
   pressLast,
   pressRole,
+  searchSteps,
   rows,
   startApp,
   tabs,
@@ -307,7 +310,7 @@ describe("K. Validation boundaries (characterization)", () => {
   // ---- chat ----------------------------------------------------------------
   forLangs("K7a", "chat: a whitespace-only message is silently ignored (nothing is sent, no notice)", async ({ lang, t }) => {
     await atHome(lang, t);
-    await press(t("Message driver", "مراسلة السائق"));
+    await openDriverChat(t);
     await typeInto(t("Message", "الرسالة"), "     ");
     await pressRole("button", t("Send message", "إرسال الرسالة"));
     expect(mockApi.calls("POST /bookings/32/messages")).toHaveLength(0);
@@ -316,7 +319,7 @@ describe("K. Validation boundaries (characterization)", () => {
 
   forLangs("K7b", "chat: a message of exactly 1000 characters is sent; surrounding spaces are trimmed", async ({ lang, t }) => {
     await atHome(lang, t);
-    await press(t("Message driver", "مراسلة السائق"));
+    await openDriverChat(t);
     await typeInto(t("Message", "الرسالة"), "  hi  ");
     await pressRole("button", t("Send message", "إرسال الرسالة"));
     expect(mockApi.calls("POST /bookings/32/messages")[0]?.body).toEqual({ body: "hi" });
@@ -327,19 +330,15 @@ describe("K. Validation boundaries (characterization)", () => {
   });
 
   // ---- ride search ---------------------------------------------------------
-  forLangs("K8", "search: a single empty place is rejected, and nothing is asked of the server", async ({ lang, t }) => {
+  forLangs("K8", "search: a place without an address cannot be confirmed, and nothing is searched", async ({ lang, t }) => {
     await atHome(lang, t);
-    await openTab(tabs.rides(t));
-    const from = t("Pick-up location", "موقع الانطلاق");
-    const to = t("Drop-off location", "الوجهة");
-    await choosePlace(from, t("Abd", "العب"), place("Abdali", lang).address);
-    await press(t("Search rides", "ابحث عن رحلات"));
-    expect(hasText(M.searchBad(t))).toBe(true);
-    // typing again in a place clears the choice, so it counts as empty
-    await choosePlace(to, t("Univ", "الجامع"), place("University", lang).address);
-    await typeInto(from, "   ");
-    await press(t("Search rides", "ابحث عن رحلات"));
-    expect(hasText(M.searchBad(t))).toBe(true);
+    await pressRole("button", searchSteps.findRide(t));
+    // the address of the center is still being asked: Confirm waits for it
+    expect(isDisabled(searchSteps.confirmPickUp(t))).toBe(true);
+    mockApi.on("GET /geo/reverse", 404, apiError("NOT_FOUND"));
+    await dragMap(place("Sweileh"));
+    expect(hasText(t("There is no address here. Move the map to a street.", "لا يوجد عنوان هنا. حرّك الخريطة إلى شارع."))).toBe(true);
+    expect(isDisabled(searchSteps.confirmPickUp(t))).toBe(true);
     expect(mockApi.calls("GET /rides/search")).toHaveLength(0);
   });
 

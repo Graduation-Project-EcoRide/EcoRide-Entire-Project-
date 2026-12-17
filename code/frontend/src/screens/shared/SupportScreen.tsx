@@ -32,7 +32,6 @@ export const ticketStatus = (status: TicketSummary["status"] | undefined, tr: Tr
   status === "resolved" ? tr("Resolved", "محلول") : status === "on_hold" ? tr("On hold", "معلّق") : status === "escalated" ? tr("Escalated", "مُصعّد") : status === "merged" ? tr("Merged", "مدموج") : tr("Open", "مفتوح");
 
 export const ticketCategory = (category: string | undefined, tr: Tr) => {
-  if (category === "sos") return tr("Emergency (SOS)", "طوارئ (SOS)");
   const found = CATEGORIES.find(([value]) => value === category);
   return found ? tr(found[1], found[2]) : tr("Review", "مراجعة");
 };

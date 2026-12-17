@@ -22,11 +22,12 @@ export type ScreenId =
   | "changePhone"
   | "deleteAccount"
   | "support"
-  | "history"
   | "activity"
   | "activeRide"
   | "driverApply"
   | "driverHome"
+  | "searchPickUp"
+  | "searchDropOff"
   | "ridePickStart"
   | "ridePickEnd"
   | "ridePickStop"
@@ -42,7 +43,7 @@ export type ScreenId =
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
 /** Screens the bottom tab bar can open. */
-export type TabTarget = "home" | "rides" | "map" | "settings" | "driverHome" | "requests" | "chat" | "activity";
+export type TabTarget = "home" | "settings" | "driverHome" | "requests" | "chat" | "activity";
 
 /** Why the OTP screen was opened: finishing sign-up, resetting a forgotten password, or unlocking sign-in. */
 export type OtpPurpose = "signup" | "forgot" | "unlock";
@@ -75,7 +76,7 @@ export type RideEdit = {
 export type VehicleType = "Electric" | "Hybrid";
 
 /** What a ride search found (`GET /rides/search`): the rides of the day and, when there are none, later ones on the same route. */
-export type SearchResult = { rides: SearchItem[]; alternativeTimes: SearchItem[]; pickup: Place; dropoff: Place };
+export type SearchResult = { rides: SearchItem[]; alternativeTimes: SearchItem[]; nearby: SearchItem[]; pickup: Place; dropoff: Place };
 
 /** The places and the day of a ride search (FR07). `date` null means today. */
 export type RideSearchDraft = { pickup: Place | null; dropoff: Place | null; date: Date | null };

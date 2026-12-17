@@ -48,10 +48,10 @@ describe("I. RTL style-prop evidence (evidence only - not a visual check)", () =
     expect(f.directionRtl).toBe(false);
   });
 
-  it("I-evidence-3: Home greeting row (inside the scroll area) has row-reverse and NO direction:rtl (flips once)", async () => {
+  it("I-evidence-3: Home's Find a ride row (inside the scroll area) has row-reverse and NO direction:rtl (flips once)", async () => {
     await startApp("ar");
     await login(ar);
-    const f = flags(screen.getByText("صباح الخير،"));
+    const f = flags(screen.getByText("الانطلاق والوجهة واليوم"));
     expect(f.rowReverse).toBe(true);
     expect(f.directionRtl).toBe(false);
   });
@@ -73,10 +73,10 @@ describe("I. RTL style-prop evidence (evidence only - not a visual check)", () =
     expect(f.alignFlexEnd).toBe(true);
   });
 
-  it("I-evidence-6 (English control): Home greeting row has neither row-reverse nor direction:rtl", async () => {
+  it("I-evidence-6 (English control): Home's Find a ride row has neither row-reverse nor direction:rtl", async () => {
     await startApp("en");
     await login(en);
-    const f = flags(screen.getByText("Good morning,"));
+    const f = flags(screen.getByText("Pick-up, drop-off and day"));
     expect(f.rowReverse).toBe(false);
     expect(f.directionRtl).toBe(false);
   });
@@ -84,7 +84,7 @@ describe("I. RTL style-prop evidence (evidence only - not a visual check)", () =
   // ---- Manual: needs a real device/emulator and human judgement ------------
   it.todo("I1: header back arrow on the right, bell on the left - manual, Amr checks on device");
   it.todo("I2: tab bar order (Home rightmost) - manual, Amr checks on device");
-  it.todo("I3: Home greeting row mirrored once - manual, Amr checks on device");
+  it.todo("I3: Home's Find a ride row mirrored once - manual, Amr checks on device");
   it.todo("I4: ride card avatar right / chip left - manual, Amr checks on device");
   it.todo("I5: settings row icon right / chevron left - manual, Amr checks on device");
   it.todo("I6: auth header title and back arrow on the right - manual, Amr checks on device");

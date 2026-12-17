@@ -121,7 +121,7 @@ function defaults() {
       const ride = myRides.find((candidate) => String(candidate.id) === req.path.split("/")[2]);
       return { status: 200, body: { data: ride ?? fixtures.publicRide({ id: Number(req.path.split("/")[2]) }) } };
     },
-    "GET /rides/search": () => ({ status: 200, body: { data: { rides: [fixtures.searchItem()], alternativeTimes: [] } } }),
+    "GET /rides/search": () => ({ status: 200, body: { data: { rides: [fixtures.searchItem()], alternativeTimes: [], nearby: [] } } }),
     "GET /users/{id}/profile": () => ({ status: 200, body: { data: fixtures.publicProfile() } }),
     // active: the ones still going on; past: the history (one paid trip, rated both ways, unless a test adds more)
     "GET /bookings/mine": (req: MockRequest) => {
@@ -202,7 +202,6 @@ function defaults() {
       const found = tickets.find((ticket) => String(ticket.id) === req.path.split("/")[3]);
       return found ? { status: 200, body: { data: { ...found, description: "The fare was charged twice", bookingId: 31, rideId: null, mergedIntoId: null, resolvedBy: null } } } : { status: 404, body: fixtures.apiError("NOT_FOUND") };
     },
-    "POST /support/sos": () => ({ status: 201, body: { data: { ticketId: 950 } } }),
     "GET /rides/{id}/requests": () => ({ status: 200, body: { data: [] } }),
     "GET /rides/{id}/bookings": () => ({ status: 200, body: { data: [] } }),
     "PATCH /rides/{id}": (req: MockRequest) => {

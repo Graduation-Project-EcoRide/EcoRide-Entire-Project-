@@ -14,9 +14,12 @@ import {
   makeTr,
   openTab,
   press,
+  pressRole,
   pressLabel,
   rows,
+  openDriverChat,
   searchRides,
+  searchSteps,
   startApp,
   tabs,
   typeInto,
@@ -91,10 +94,10 @@ const cases: Case[] = [
   },
   {
     id: "G6",
-    title: "History (from Home) -> Home",
+    title: "Search pick-up (from Home) -> Home",
     setup: async (l, t) => {
       await atHome(l, t);
-      await press(t("View ride history", "عرض سجل الرحلات"));
+      await pressRole("button", searchSteps.findRide(t));
     },
     dest: isAt.home,
   },
@@ -145,21 +148,22 @@ const cases: Case[] = [
   },
   {
     id: "G10",
-    title: "Chat (passenger) -> previous screen (Home)",
+    title: "Conversation (passenger, from the Messages tab) -> Messages",
     setup: async (l, t) => {
       await atHome(l, t);
-      await press(t("Message driver", "مراسلة السائق"));
+      await openDriverChat(t);
     },
-    dest: isAt.home,
+    dest: isAt.chat,
   },
   {
     id: "G11",
-    title: "Chat (driver Messages tab) -> Driver home",
+    title: "Trip map (from Booking) -> Booking",
     setup: async (l, t) => {
-      await atDriverHome(l, t);
-      await openTab(tabs.messages(t));
+      await atHome(l, t);
+      await press(t("Open", "فتح"), 1);
+      await press(t("Open the trip map", "فتح خريطة الرحلة"));
     },
-    dest: isAt.driverHome,
+    dest: isAt.booking,
   },
 ];
 
@@ -186,23 +190,31 @@ describe("G. Back destinations", () => {
   const roots: [string, (l: Lang, t: Tr) => Promise<void>, (t: Tr) => boolean][] = [
     ["Home", atHome, isAt.home],
     [
-      "Rides",
+      "Messages (passenger)",
       async (l, t) => {
         await atHome(l, t);
-        await openTab(tabs.rides(t));
+        await openTab(tabs.messages(t));
       },
-      isAt.rides,
+      isAt.chat,
     ],
     [
-      "Map",
+      "Activity (passenger)",
       async (l, t) => {
         await atHome(l, t);
-        await openTab(tabs.map(t));
+        await openTab(tabs.activity(t));
       },
-      isAt.mapPassenger,
+      isAt.activity,
     ],
     ["Settings", atSettings, isAt.settings],
     ["Driver home", atDriverHome, isAt.driverHome],
+    [
+      "Messages (driver)",
+      async (l, t) => {
+        await atDriverHome(l, t);
+        await openTab(tabs.messages(t));
+      },
+      isAt.chat,
+    ],
     [
       "Activity",
       async (l, t) => {
@@ -236,10 +248,10 @@ describe("G. Back destinations", () => {
 
   forLangs("G13", "each bottom tab opens its tab (passenger)", async ({ lang, t }) => {
     await atHome(lang, t);
-    await openTab(tabs.rides(t));
-    expect(isAt.rides(t)).toBe(true);
-    await openTab(tabs.map(t));
-    expect(isAt.mapPassenger(t)).toBe(true);
+    await openTab(tabs.messages(t));
+    expect(isAt.chat(t)).toBe(true);
+    await openTab(tabs.activity(t));
+    expect(isAt.activity(t)).toBe(true);
     await openTab(tabs.settings(t));
     expect(isAt.settings(t)).toBe(true);
     await openTab(tabs.home(t));

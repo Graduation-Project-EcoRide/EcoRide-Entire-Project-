@@ -65,3 +65,8 @@ export function estimateFare(ratePerKm: string, distanceKm: number): string {
   const cents = Math.round((millisPerKm * distanceKm) / 10);
   return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 }
+
+/** A walking distance: metres under 1 km ("350 m"), else km with one decimal ("1.2 km"). */
+export function formatDistance(metres: number, tr: Tr): string {
+  return metres < 1000 ? tr(`${Math.round(metres)} m`, `${Math.round(metres)} م`) : tr(`${(metres / 1000).toFixed(1)} km`, `${(metres / 1000).toFixed(1)} كم`);
+}

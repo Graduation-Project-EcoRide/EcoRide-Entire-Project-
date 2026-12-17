@@ -11,8 +11,6 @@ type Route = {
   kind: RouteKind;
   /** Header title [English, Arabic]. Without one the header shows "EcoRide". */
   title?: readonly [string, string];
-  /** "driver": the tab bar is shown on this screen only for the driver role (the driver's Messages tab). */
-  tabBar?: "driver";
   /** The tab shown as selected while this screen is open, when the screen has no tab of its own. */
   highlightTab?: ScreenId;
 };
@@ -27,11 +25,15 @@ export const routes: Record<ScreenId, Route> = {
   otp: { kind: "auth" },
   forgot: { kind: "auth" },
   home: { kind: "tab" },
-  rides: { kind: "tab" },
-  map: { kind: "tab" },
+  // the passenger's ride search (docs/PASSENGER_UI_PLAN.md): the pick-up and the drop-off on the full-screen map, then the day and the results
+  searchPickUp: { kind: "stack", title: ["Choose the pick-up", "اختر نقطة الانطلاق"] },
+  searchDropOff: { kind: "stack", title: ["Choose the drop-off", "اختر الوجهة"] },
+  rides: { kind: "stack", title: ["Find a ride", "ابحث عن رحلة"] },
+  // the passenger's trip map (the driver's route and live position); it was the passenger's Map tab
+  map: { kind: "stack", title: ["Your trip", "رحلتك"] },
   settings: { kind: "tab" },
   driverHome: { kind: "tab" },
-  // the driver's Activity tab: trips waiting for a rating and the rides driven (docs/DRIVER_UI_PLAN.md)
+  // Activity (both roles): trips waiting for a rating, then the rides driven or the trips taken (it replaced Ride history)
   activity: { kind: "tab" },
   // Passenger requests is reached from Driver home and has no tab of its own, so the driver's Home
   // tab is shown as selected (DI-09).
@@ -46,7 +48,6 @@ export const routes: Record<ScreenId, Route> = {
   changePhone: { kind: "stack", title: ["Change phone number", "تغيير رقم الهاتف"] },
   deleteAccount: { kind: "stack", title: ["Delete account", "حذف الحساب"] },
   support: { kind: "stack", title: ["Help & support", "المساعدة والدعم"] },
-  history: { kind: "stack", title: ["Ride history", "سجل الرحلات"] },
   driverApply: { kind: "stack", title: ["Become a driver", "انضم كسائق"] },
   ridePickStart: { kind: "stack", title: ["Choose the start", "اختر نقطة الانطلاق"] },
   ridePickEnd: { kind: "stack", title: ["Choose the destination", "اختر الوجهة"] },
@@ -57,7 +58,8 @@ export const routes: Record<ScreenId, Route> = {
   driverRide: { kind: "stack", title: ["My ride", "رحلتي"] },
   // the driver's ride in progress (GPS, each passenger's next step, End ride); it was the driver's Map tab
   activeRide: { kind: "stack", title: ["Active ride", "الرحلة الجارية"] },
-  chat: { kind: "stack", title: ["Messages", "الرسائل"], tabBar: "driver" },
+  // Messages is a tab for both roles
+  chat: { kind: "tab", title: ["Messages", "الرسائل"] },
   // one conversation, opened from the list, from Home or Booking (passenger) or from My ride (driver)
   conversation: { kind: "stack", title: ["Messages", "الرسائل"] },
   ticket: { kind: "stack", title: ["Support request", "طلب الدعم"] },
@@ -68,8 +70,7 @@ export const isAuthScreen = (screen: ScreenId): boolean => routes[screen].kind =
 /** The header shows a back arrow (and hardware Back goes back) on stack screens. */
 export const showsBackArrow = (screen: ScreenId): boolean => routes[screen].kind === "stack";
 
-export const showsTabBar = (screen: ScreenId, isDriver: boolean): boolean =>
-  routes[screen].kind === "tab" || (routes[screen].tabBar === "driver" && isDriver);
+export const showsTabBar = (screen: ScreenId): boolean => routes[screen].kind === "tab";
 
 export const routeTitle = (screen: ScreenId): readonly [string, string] | undefined => routes[screen].title;
 
