@@ -5,6 +5,16 @@ The staff dashboard of EcoRide (React + TypeScript + Vite). Four roles use it: *
 - **The plan:** [`documentation/admin-roadmap.md`](../../documentation/admin-roadmap.md): the phases, the rules (Part A) and the decisions (Part B). Read it before changing anything here. Progress is in its table at the top.
 - **How admin actions reach the mobile app:** roadmap Part C.
 
+## What each role can do
+
+| Role | Pages | What changes on the phone |
+|---|---|---|
+| Verification | Driver queue (`/verification`), one item (documents viewed with the token, approve, reject with the server's reason codes) | The driver is approved or told why not |
+| Finance | Top-ups (proof, approve, reject), Withdrawals (complete, reject, transfer failed), Transactions (ledger with filters, reversal, a banned user's payout) | The wallet balance and the notification |
+| Support | Tickets (queue, one ticket: status, merge, resolve, cash decision, no-show / compensation / fare reversals), Users (search, one user: suspend, ban, reinstate), Rides (force-cancel) | Ticket updates; a suspended user is signed out; passengers of a cancelled ride are told |
+| Super Admin | Admins (create, deactivate), Settings (8 values), Maintenance broadcasts, Audit log | A setting change reaches every signed-in phone at once (`settings:updated`, F58); a broadcast shows a banner and a push |
+| Everyone | Reports (`/reports`): active users, completed rides, carbon reduction; Revenue for Finance and Super Admin only. Each saves as CSV | — |
+
 ## Run it (development)
 
 Needs Node 24. The backend must be running on the **test** database (never the real one):
@@ -31,7 +41,7 @@ Seed admins on `ecoride_test` (password `Test@1234`): `super` (Super Admin), `su
 | `npm run dev` / `build` / `preview` | The dev server (port 5173), a production build into `dist/` (typechecks first), and a server for the build (port 4173) |
 | `npm run typecheck` | TypeScript, strict (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`, ...) |
 | `npm run lint` | ESLint with zero warnings allowed: TypeScript rules, React hooks, accessibility (`jsx-a11y`), no `console`, no `any`, no `dangerouslySetInnerHTML` |
-| `npm test` | Vitest and Testing Library in jsdom, with the API mocked by MSW (typed from the backend's API description) and an axe accessibility check |
+| `npm test` | Vitest and Testing Library in jsdom, with the API mocked by MSW (typed from the backend's API description) and an axe accessibility check. The files run one after another (`fileParallelism: false`): starting many workers at once sometimes failed every file with "failed to find the runner" on Windows; about 2 minutes |
 | `npm run test:e2e` | Playwright (headless Chromium, at 1280 px and 1024 px wide) against the **real** backend and website. It rebuilds `ecoride_test` with the seed first, then starts the backend on port 3100 and the website on port 5174, so a dev server is not disturbed (but `ecoride_test` is reset, like `npm test` in `code/backend`). `HEADED=1 npm run test:e2e` opens a visible browser to watch. The HTML report is in `playwright-report/`. **The backend allows 20 sign-ins per 15 minutes per address**, so the setup signs each seed admin in once and keeps the tokens (`e2e/.auth/`, git-ignored), and only the tests of the sign-in itself really sign in (in the 1280 px project only, about 16 sign-ins per run): add a real sign-in to a test only when the sign-in is what it tests |
 | `npm run api:sync` | Regenerates `src/api/generated/schema.d.ts` from `code/backend/docs/openapi.yaml`. Run it after every backend API change |
 | `npm run api:check` | Fails if that file is behind the backend (run before a commit that follows a backend change) |
@@ -44,13 +54,15 @@ Before a phase is called done: `typecheck`, `lint`, `test`, `test:e2e` and `api:
 src/api/        the typed client (client.ts), the error texts (errors.ts), the query client, generated/ (never edited)
 src/app/        the layout (Shell), the router, the modules of each role (modules.ts), useCurrentAdmin
 src/components/ building blocks used by more than one feature: loading, empty and error states; AppModal (the one dialog:
-                named close button, no second banner) and ConfirmDialog (the confirmation every state-changing action uses,
-                with an optional required reason, progress, the server's refusal inside the dialog)
+                named close button, no second banner); ConfirmDialog (the confirmation every state-changing action uses,
+                with an optional required reason, progress, the server's refusal inside the dialog); ActionButton (a button
+                and its ConfirmDialog; refreshes after the action and after a refusal); FileViewer (a protected file fetched
+                with the token, shown from an object URL); LedgerTable (wallet rows in words); Pager (Previous / Next)
 src/features/   one folder per feature: its pages, components, hooks and query keys.
                 auth/ is the sign-in page, the session (AuthProvider: restore after a refresh, expiry timer, 401 handling,
                 change password, log out everywhere), the account panel and the route guards (RequireAuth, RequireModule)
 src/pages/      the pages that belong to no feature (home, not found, no access)
-src/lib/        helpers with no UI (money, Jordan time)
+src/lib/        helpers with no UI (money, Jordan time and dates, category labels, useNow)
 src/i18n/en.ts  every text the admin sees (English only; one file so another language can be added)
 src/theme.ts    the only place where colours are written
 src/test/       test setup: the MSW server, typed API mocks, the axe helper, render helper

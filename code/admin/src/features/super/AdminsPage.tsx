@@ -1,14 +1,15 @@
-import { Badge, Button, Group, NativeSelect, Paper, PasswordInput, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Badge, Button, NativeSelect, Paper, PasswordInput, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
 import { z } from 'zod';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { newPasswordSchema } from '../auth/passwordRules';
 import { useAuth } from '../auth/AuthContext';
-import { ReasonAction } from '../support/ReasonAction';
+import { ActionButton } from '../../components/ActionButton';
 import { ADMIN_ROLES, createAdmin, deactivateAdmin, fetchAdmins, superKeys, type AdminRole } from './api';
 import { useRefreshSuper } from './useRefresh';
 
@@ -88,7 +89,7 @@ export function AdminsPage() {
                     </Table.Td>
                     <Table.Td>
                       {row.isActive && row.id !== me ? (
-                        <ReasonAction
+                        <ActionButton
                           label={x.deactivate}
                           ariaLabel={x.deactivateLabel(row.fullName)}
                           title={x.deactivateTitle}
@@ -96,7 +97,7 @@ export function AdminsPage() {
                           confirmLabel={x.deactivateConfirm}
                           color="red"
                           reasonLabel={t.support.reasonLabel}
-                          refreshWith={refresh}
+                          refresh={refresh}
                           run={async (reason) => {
                             await deactivateAdmin(row.id, reason);
                             return x.deactivated(row.fullName);
@@ -111,17 +112,7 @@ export function AdminsPage() {
           </Table.ScrollContainer>
         )
       ) : null}
-      {list.isSuccess && (page > 1 || list.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {t.super.previous}
-          </Button>
-          <Text size="sm">{t.super.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!list.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {t.super.next}
-          </Button>
-        </Group>
-      ) : null}
+      {list.isSuccess ? <Pager page={page} hasMore={list.data.meta.hasMore} onPage={setPage} /> : null}
 
       <Paper withBorder p="md" component="section" aria-label={x.create}>
         <Title order={2} size="h4" mb="xs">

@@ -2,6 +2,7 @@ import { Button, Group, NativeSelect, Stack, Table, Text, TextInput, Title } fro
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDate, formatMoney } from '../../lib/format';
@@ -110,17 +111,7 @@ export function UsersPage() {
           </>
         )
       ) : null}
-      {list.isSuccess && (page > 1 || list.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {t.support.previous}
-          </Button>
-          <Text size="sm">{t.support.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!list.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {t.support.next}
-          </Button>
-        </Group>
-      ) : null}
+      {list.isSuccess ? <Pager page={page} hasMore={list.data.meta.hasMore} onPage={setPage} /> : null}
     </Stack>
   );
 }

@@ -1,16 +1,18 @@
-import { Alert, Badge, Button, Group, NativeSelect, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Group, NativeSelect, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/errors';
 import { AppModal } from '../../components/AppModal';
 import { FileViewer } from '../../components/FileViewer';
+import { LedgerTable } from '../../components/LedgerTable';
 import { ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime, formatMoney } from '../../lib/format';
 import { ticketCategoryLabel } from '../../lib/labels';
 import { decideCash, fetchTicket, mergeTicket, reverseCompensation, reverseNoShow, refundFare, resolveTicket, setTicketStatus, supportKeys, WORKING_STATUSES } from './api';
-import { ReasonAction } from './ReasonAction';
+import { ActionButton } from '../../components/ActionButton';
+import { useRefreshSupport } from './useRefresh';
 
 const isWorking = (v: string): v is (typeof WORKING_STATUSES)[number] => (WORKING_STATUSES as readonly string[]).includes(v);
 
@@ -23,6 +25,7 @@ export function TicketDetailPage() {
   const [newStatus, setNewStatus] = useState<'open' | 'on_hold' | 'escalated' | ''>('');
   const [mergeInto, setMergeInto] = useState('');
   const [outcome, setOutcome] = useState<'paid' | 'defaulted' | ''>('');
+  const refresh = useRefreshSupport();
 
   const back = (
     <Button component={Link} to="/support/tickets" variant="subtle" size="xs" w="fit-content">
@@ -44,10 +47,16 @@ export function TicketDetailPage() {
   const status = ticket?.status ?? 'open';
   const working = isWorking(status);
   const bookingId = ticket?.bookingId ?? booking?.id ?? null;
-  const mergeTarget = Number(mergeInto);
-  const mergeValid = Number.isInteger(mergeTarget) && mergeTarget > 0 && mergeTarget !== id;
+  const mergeTarget = /^[1-9]\d{0,9}$/.test(mergeInto.trim()) ? Number(mergeInto.trim()) : NaN;
+  const mergeValid = Number.isInteger(mergeTarget) && mergeTarget !== id;
   const userName = user?.fullName ?? t.support.users.unnamed(user?.id ?? 0);
   const statusName = t.support.statuses[status];
+  const senderName = (senderId: number): string => {
+    if (booking?.passenger?.id === senderId) return x.sender.passenger(booking.passenger.fullName ?? x.sender.other(senderId));
+    const driver = booking?.ride.driver;
+    if (driver?.id === senderId) return x.sender.driver(driver.fullName ?? x.sender.other(senderId));
+    return x.sender.other(senderId);
+  };
 
   return (
     <Stack gap="lg">
@@ -119,13 +128,14 @@ export function TicketDetailPage() {
         ) : null}
         {working ? (
           <Group mt="sm" aria-label={x.actions} role="group">
-            <ReasonAction
+            <ActionButton
               label={x.setStatus}
               title={x.statusTitle}
               body={<Text>{x.statusBody(id)}</Text>}
               confirmLabel={x.statusConfirm}
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
-              confirmDisabled={newStatus === '' || newStatus === status}
+              confirmDisabled={newStatus === ''}
               onOpen={() => { setNewStatus(''); }}
               extra={
                 <NativeSelect
@@ -133,35 +143,37 @@ export function TicketDetailPage() {
                   required
                   value={newStatus}
                   onChange={(e) => { setNewStatus(isWorking(e.currentTarget.value) ? e.currentTarget.value : ''); }}
-                  data={[{ value: '', label: '—' }, ...WORKING_STATUSES.map((v) => ({ value: v, label: t.support.statuses[v] }))]}
+                  data={[{ value: '', label: '—' }, ...WORKING_STATUSES.filter((v) => v !== status).map((v) => ({ value: v, label: t.support.statuses[v] }))]}
                 />
               }
               run={async (reason) => {
-                if (newStatus === '') return '';
+                if (newStatus === '') throw new Error('no status chosen'); // the button is disabled until one is chosen
                 await setTicketStatus(id, newStatus, reason);
                 return x.updated(id, t.support.statuses[newStatus]);
               }}
             />
-            <ReasonAction
+            <ActionButton
               label={x.merge}
               title={x.mergeTitle}
               body={<Text>{x.mergeBody(id)}</Text>}
               confirmLabel={x.mergeConfirm}
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
               confirmDisabled={!mergeValid}
               onOpen={() => { setMergeInto(''); }}
-              extra={<TextInput label={x.mergeInto} required inputMode="numeric" value={mergeInto} error={mergeInto !== '' && !mergeValid ? x.mergeBody(id) && x.mergeInto : null} onChange={(e) => { setMergeInto(e.currentTarget.value); }} />}
+              extra={<TextInput label={x.mergeInto} required inputMode="numeric" value={mergeInto} error={mergeInto.trim() !== '' && !mergeValid ? x.mergeInvalid : null} onChange={(e) => { setMergeInto(e.currentTarget.value); }} />}
               run={async (reason) => {
                 await mergeTicket(id, mergeTarget, reason);
                 return x.updated(id, t.support.statuses.merged);
               }}
             />
-            <ReasonAction
+            <ActionButton
               label={x.resolve}
               variant="filled"
               title={x.resolveTitle}
               body={<Text>{x.resolveBody(id)}</Text>}
               confirmLabel={x.resolveConfirm}
+              refresh={refresh}
               reasonLabel={x.resolveText}
               run={async (resolution) => {
                 await resolveTicket(id, resolution);
@@ -215,12 +227,13 @@ export function TicketDetailPage() {
           </Text>
           <Group>
             {booking.paymentStatus === 'disputed' ? (
-              <ReasonAction
+              <ActionButton
                 label={x.cash}
                 title={x.cashTitle}
                 body={<Text>{x.cashBody}</Text>}
                 confirmLabel={x.cashConfirm}
                 color="red"
+                refresh={refresh}
                 reasonLabel={t.support.reasonLabel}
                 confirmDisabled={outcome === ''}
                 onOpen={() => { setOutcome(''); }}
@@ -234,41 +247,44 @@ export function TicketDetailPage() {
                   />
                 }
                 run={async (reason) => {
-                  if (outcome === '') return '';
+                  if (outcome === '') throw new Error('no decision chosen'); // the button is disabled until one is chosen
                   await decideCash(bookingId, outcome, reason);
                   return x.cashDone(outcome === 'paid' ? x.cashPaid : x.cashDefaulted);
                 }}
               />
             ) : null}
             {booking.status === 'no_show' ? (
-              <ReasonAction
+              <ActionButton
                 label={x.reverseNoShow}
                 title={x.reverseNoShowTitle}
                 body={<Text>{x.reverseNoShowBody}</Text>}
                 confirmLabel={x.reverseNoShow}
                 color="red"
+                refresh={refresh}
                 reasonLabel={t.support.reasonLabel}
                 run={async (reason) => x.reversed((await reverseNoShow(bookingId, reason)).reversalIds.length)}
               />
             ) : null}
             {booking.status === 'cancelled' ? (
-              <ReasonAction
+              <ActionButton
                 label={x.reverseCompensation}
                 title={x.reverseCompensationTitle}
                 body={<Text>{x.reverseCompensationBody}</Text>}
                 confirmLabel={x.reverseCompensation}
                 color="red"
+                refresh={refresh}
                 reasonLabel={t.support.reasonLabel}
                 run={async (reason) => x.reversed((await reverseCompensation(bookingId, reason)).reversalIds.length)}
               />
             ) : null}
             {booking.status === 'completed' ? (
-              <ReasonAction
+              <ActionButton
                 label={x.refund}
                 title={x.refundTitle}
                 body={<Text>{x.refundBody}</Text>}
                 confirmLabel={x.refund}
                 color="red"
+                refresh={refresh}
                 reasonLabel={t.support.reasonLabel}
                 run={async (reason) => x.reversed((await refundFare(bookingId, reason)).reversalIds.length)}
               />
@@ -281,34 +297,7 @@ export function TicketDetailPage() {
         <Title order={2} size="h4" mb="xs">
           {x.payments}
         </Title>
-        {payments.length === 0 ? (
-          <Text c="dimmed">{x.noPayments}</Text>
-        ) : (
-          <Table.ScrollContainer minWidth={500}>
-            <Table aria-label={x.payments}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th scope="col">{x.paymentColumns.id}</Table.Th>
-                  <Table.Th scope="col">{x.paymentColumns.type}</Table.Th>
-                  <Table.Th scope="col">{x.paymentColumns.amount}</Table.Th>
-                  <Table.Th scope="col">{x.paymentColumns.status}</Table.Th>
-                  <Table.Th scope="col">{x.paymentColumns.when}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {payments.map((p) => (
-                  <Table.Tr key={p.id}>
-                    <Table.Td>{p.id}</Table.Td>
-                    <Table.Td>{p.type}</Table.Td>
-                    <Table.Td>{formatMoney(p.amount)}</Table.Td>
-                    <Table.Td>{p.status}</Table.Td>
-                    <Table.Td>{formatDateTime(p.createdAt)}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        )}
+        <LedgerTable label={x.payments} rows={payments} empty={x.noPayments} />
       </section>
 
       <section aria-label={x.chat}>
@@ -322,7 +311,7 @@ export function TicketDetailPage() {
             {chat.map((m) => (
               <li key={m.id}>
                 <Text size="sm">
-                  <strong>#{m.senderId}</strong> ({formatDateTime(m.sentAt)}): {m.body}
+                  <strong>{senderName(m.senderId ?? 0)}</strong> ({formatDateTime(m.sentAt)}): {m.body}
                 </Text>
               </li>
             ))}

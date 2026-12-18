@@ -7,6 +7,7 @@ import { HomePage } from '../features/dashboard/HomePage';
 import { TopupsPage } from '../features/finance/TopupsPage';
 import { TransactionsPage } from '../features/finance/TransactionsPage';
 import { WithdrawalsPage } from '../features/finance/WithdrawalsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
 import { AdminsPage } from '../features/super/AdminsPage';
 import { AuditLogPage } from '../features/super/AuditLogPage';
 import { BroadcastsPage } from '../features/super/BroadcastsPage';
@@ -40,6 +41,7 @@ const PAGES: Partial<Record<ModuleId, ReactElement>> = {
   settings: <SettingsPage />,
   broadcasts: <BroadcastsPage />,
   auditLog: <AuditLogPage />,
+  reports: <ReportsPage />,
 };
 
 export const routes: RouteObject[] = [

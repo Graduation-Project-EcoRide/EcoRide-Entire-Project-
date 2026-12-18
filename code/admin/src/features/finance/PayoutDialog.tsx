@@ -38,7 +38,7 @@ export function PayoutDialog({ opened, onClose }: { opened: boolean; onClose: ()
       <Stack gap="sm">
         <Text>{x.body}</Text>
         <TextInput label={x.userId} required inputMode="numeric" value={userId} onChange={(e) => { setUserId(e.currentTarget.value); }} />
-        <TextInput label={x.name} required value={name} error={name !== '' && !isFullLegalName(name) ? x.nameHint : null} onChange={(e) => { setName(e.currentTarget.value); }} />
+        <TextInput label={x.name} required maxLength={150} value={name} error={name !== '' && !isFullLegalName(name) ? x.nameHint : null} onChange={(e) => { setName(e.currentTarget.value); }} />
         <TextInput label={x.alias} required value={alias} onChange={(e) => { setAlias(e.currentTarget.value); }} />
       </Stack>
     </ConfirmDialog>

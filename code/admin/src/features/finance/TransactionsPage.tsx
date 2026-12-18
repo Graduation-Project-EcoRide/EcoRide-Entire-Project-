@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime, formatMoney, jordanDayStart, nextDay } from '../../lib/format';
@@ -183,17 +184,7 @@ export function TransactionsPage() {
           </>
         )
       ) : null}
-      {ledger.isSuccess && (page > 1 || ledger.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {x.previous}
-          </Button>
-          <Text size="sm">{x.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!ledger.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {x.next}
-          </Button>
-        </Group>
-      ) : null}
+      {ledger.isSuccess ? <Pager page={page} hasMore={ledger.data.meta.hasMore} onPage={setPage} /> : null}
 
       <ConfirmDialog
         opened={reversing !== null}

@@ -1,14 +1,14 @@
 import { Button } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState, type ReactNode } from 'react';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { useRefreshSupport } from './useRefresh';
+import { ConfirmDialog } from './ConfirmDialog';
 
 /**
  * A button that opens the confirmation every state-changing action goes through (roadmap A-2.8): it says what will change, asks for the
- * reason, runs the action, refreshes what changed and shows what the server answered. `extra` is for another field of the dialog.
+ * reason, runs the action and shows what the server answered. `refresh` reloads what the action may have changed; it also runs when
+ * the server refuses, because a refusal such as "already decided" means the page is out of date. `extra` is another field of the dialog.
  */
-export function ReasonAction({
+export function ActionButton({
   label,
   ariaLabel,
   title,
@@ -22,7 +22,7 @@ export function ReasonAction({
   extra,
   run,
   onOpen,
-  refreshWith,
+  refresh,
 }: {
   label: string;
   ariaLabel?: string;
@@ -38,12 +38,9 @@ export function ReasonAction({
   /** Does the request and returns the message to show. */
   run: (reason: string) => Promise<string>;
   onOpen?: () => void;
-  /** What to refresh after the action; the Support queries by default. */
-  refreshWith?: () => Promise<void>;
+  refresh: () => Promise<void>;
 }) {
   const [opened, setOpened] = useState(false);
-  const refreshSupport = useRefreshSupport();
-  const refresh = refreshWith ?? refreshSupport;
   return (
     <>
       <Button
@@ -68,7 +65,13 @@ export function ReasonAction({
         {...(confirmDisabled === undefined ? {} : { confirmDisabled })}
         onClose={() => { setOpened(false); }}
         onConfirm={async (reason) => {
-          const message = await run(reason);
+          let message: string;
+          try {
+            message = await run(reason);
+          } catch (failure) {
+            void refresh(); // the dialog shows the refusal; the page behind it catches up
+            throw failure;
+          }
           await refresh();
           notifications.show({ color: 'teal', autoClose: 10_000, message });
         }}

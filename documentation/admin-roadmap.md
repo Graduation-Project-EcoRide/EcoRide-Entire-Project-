@@ -15,7 +15,7 @@ The backend for it is already built and tested (backend phases B3, B8 to B13, B2
 | A5 | Finance | **done 2026-12-18, waiting for the owner's approval** |
 | A6 | Support and moderation | **done 2026-12-18, waiting for the owner's approval** |
 | A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | **done 2026-12-18, waiting for the owner's approval** |
-| A8 | Reports | not started |
+| A8 | Reports | **done 2026-12-18, waiting for the owner's approval** |
 | A9 | The admin and the phone together (cross-app checks) | not started |
 | A10 | Hardening, accessibility and deployment | not started |
 
@@ -311,6 +311,33 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 2. Revenue (Finance and Super Admin): commission collected minus reversed, by month; Active users; Completed rides (by vehicle type); Carbon reduction. Each as numbers, a chart (Mantine Charts) and a table, with "no data" when the range is empty.
 3. Export each report's table as CSV, made in the browser from the data shown.
 4. Tests: each report, each role's access, an empty range, the CSV content.
+
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/features/reports` (`ReportsPage`, `api.ts`, `ranges.ts`, `csv.ts`). One page, `/reports`, for every role: Finance and the Super Admin get the Revenue report too; the others do not get it and the server is not asked for it (the endpoint is Finance and Super Admin only).
+- **Results:** typecheck, lint (zero warnings), 281 component and unit tests, `api:check` and the build pass; browser tests in `e2e/reports.spec.ts` against the real backend: Finance's numbers equal the API's for the seed range (rides by type, revenue, active users), Support has three reports, an empty range says "No data" four times, and the CSV file downloaded in the browser holds the table on screen. Axe passes at 1024 and 1280 px. The page was looked at in a screenshot at 1024 px.
+- **Decisions taken in this phase:**
+  1. **Revenue "by month" is made from one request per calendar month of the range** (each clipped to the range, at most 24 months; the API has no monthly breakdown), plus one request for the whole range for the totals. A longer range shows only the total and says so. This needed no backend change.
+  2. **Money is shown exactly as the server sent it.** Only the bar chart converts amounts to numbers to draw the bars; the table beside it has the strings. Every chart has a text label and a table with the same numbers.
+  3. **Active users has numbers only, no chart:** it is one number for a window of 12 months.
+  4. **Carbon lists the first 100 rides** (the server's limit) and says so; the totals are for all rides. The CSV holds the rides listed.
+  5. **CSV is made in the browser** with a byte-order mark for Excel; text that starts with `= + - @` gets a leading apostrophe so a spreadsheet will not run it, numbers are left as they are. Nothing is saved for an empty report.
+  6. The range defaults to "this month", with quick choices for last month and this year; dates are Jordan calendar dates, checked before the request.
+
+**Review of A4 to A8 (2026-12-18, a second pass over the code and the decisions).**
+
+- **Fixed (wrong behaviour):**
+  1. *Reverse compensation said the money goes the wrong way.* A late cancellation by the driver pays 1.00 JOD from the driver to the passenger (`walletRepo.js`), so the reversal takes it back from the passenger and returns it to the driver. The dialog said the opposite. It also now says nobody is told on the phone (the backend sends no notification for it).
+  2. *Merge into a ticket:* the field's error text was the field's own label; it now says "Enter the number of another ticket", accepts only whole numbers and refuses the ticket itself.
+  3. *Active users:* the window was shown as ending "01 Jan 2027" for a range ending 31 Dec 2026 (the server sends the exclusive end); it now shows the last day of the range, marked "included", on the page and in the CSV.
+  4. *Verification kind filter* only saw the 20 items of the page. The page now asks for 100 (the server's largest), so the filter sees the whole queue in practice, and a note says so when there are more.
+  5. *Refund fare* text now says the commission is not given back and that a cash fare has nothing in the ledger to refund (both true in `supportAdminService.js` / `walletRepo.js`).
+- **Improved:**
+  1. *Types from the backend, not by hand (A-2.1).* The user file (`GET /admin/users/{id}`) was described as `object` with any fields, so the page used hand-written types and casts. The API description now references the real schemas (`User` plus `failedLogins`, a new named `UserDriver`, `WalletTransaction`) with all seven fields required and a real example; a backend test (`b24`) checks that the answer has exactly those fields. The website and the app regenerated their types (no app code changed). This is a correction of the API description only, no behaviour change.
+  2. `ActionButton` (was `support/ReasonAction`, used by Super Admin too) moved to `src/components/`, takes the refresh to run explicitly, and also refreshes after a refusal, so a row someone else already decided disappears behind the error.
+  3. Shared `Pager` and `LedgerTable` replace six and two copies; ledger rows, driver status and vehicle type are shown in words, not codes; chat lines name the passenger and the driver; the status list offers only the other working statuses; the ride page links each passenger and its Back returns to where Support came from; a dispute past its 3-day deadline says "Overdue" in the queue; the payout name has the server's 150-character limit.
+  4. Test mocks of the user file are typed from the API description (they had drifted: `driver: true`, `pendingVehicleChange: null`). New tests cover every fix above. README: what each role can do, the shared components, why the unit tests run one file at a time.
+- **Decisions checked:** A4 1 (filter) changed as above; A4 2-5, A5 1-6, A6 1-6, A7 1-7, A8 1-6 and F58 are sound and kept. Two points for the owner: (a) rule A-2.8 says the confirm button "stays disabled until the reason is valid", but the dialogs keep it enabled and say "A reason is required." when it is pressed empty; this is the more accessible pattern (a disabled button cannot be focused and does not explain itself) and is recommended to keep, with the rule's wording changed to match. (b) Revenue by month costs one request per month (up to 24); a monthly breakdown in the revenue endpoint would be cleaner, but it is a backend change and not needed now.
 
 ### A9. The admin and the phone together
 

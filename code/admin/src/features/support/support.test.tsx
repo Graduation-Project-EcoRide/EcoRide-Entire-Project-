@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../api/client';
 import { mockCounts, renderApp, seedSession } from '../../test/auth';
 import { expectNoAxeViolations } from '../../test/axe';
 import { mockError, mockNetworkError } from '../../test/mockApi';
+import type { paths } from '../../api/generated/schema';
 import { server } from '../../test/server';
 
 const META = { page: 1, pageSize: 20, hasMore: false };
@@ -49,6 +50,15 @@ describe('Tickets queue', () => {
     expect(within(rows[0]!).getByText('High priority')).toBeInTheDocument();
     expect(within(rows[1]!).getByRole('link', { name: 'Open ticket 2' })).toHaveAttribute('href', '/support/tickets/2');
     await expectNoAxeViolations(document.body);
+  });
+
+  it('marks a dispute past its decision deadline as overdue, in words', async () => {
+    seedSession('support');
+    getJson('/api/v1/admin/support/tickets', { data: [queueItem(2, { decideBy: '2020-01-01T00:00:00.000Z' }), queueItem(4, { decideBy: '2099-01-01T00:00:00.000Z' })], meta: META });
+    renderApp('/support/tickets');
+    const rows = within(await screen.findByRole('table', { name: 'Support tickets' })).getAllByRole('row').slice(1);
+    expect(within(rows[0]!).getByText('Overdue')).toBeInTheDocument();
+    expect(within(rows[1]!).queryByText('Overdue')).toBeNull();
   });
 
   it('shows the empty state', async () => {
@@ -144,6 +154,64 @@ describe('Ticket detail', () => {
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
   });
 
+  it('shows ledger rows and chat senders in words', async () => {
+    seedSession('support');
+    getJson('/api/v1/admin/support/tickets/2', ticketDetail());
+    renderApp('/support/tickets/2');
+    const ledger = await screen.findByRole('table', { name: 'Payment records of the booking' });
+    expect(within(ledger).getByText('Fare')).toBeInTheDocument(); // not the code 'fare'
+    expect(within(ledger).getByText('Completed')).toBeInTheDocument();
+    expect(screen.getByText('Sara Khalil (passenger)')).toBeInTheDocument();
+  });
+
+  it('refuses to merge a ticket into itself before asking the server, with a message that says why', async () => {
+    seedSession('support');
+    getJson('/api/v1/admin/support/tickets/2', ticketDetail());
+    renderApp('/support/tickets/2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Merge into another ticket' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/^Number of the ticket to keep/), '2');
+    expect(within(dialog).getByText('Enter the number of another ticket')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Merge' })).toBeDisabled();
+    await userEvent.clear(within(dialog).getByLabelText(/^Number of the ticket to keep/));
+    await userEvent.type(within(dialog).getByLabelText(/^Number of the ticket to keep/), '6');
+    expect(within(dialog).getByRole('button', { name: 'Merge' })).toBeEnabled();
+  });
+
+  it('offers only the other working statuses', async () => {
+    seedSession('support');
+    getJson('/api/v1/admin/support/tickets/2', ticketDetail());
+    renderApp('/support/tickets/2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const select = within(await screen.findByRole('dialog')).getByLabelText(/^New status/);
+    const options = within(select).getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['—', 'On hold', 'Escalated']); // the ticket is open already
+  });
+
+  it('says the compensation goes back to the driver, who paid it (walletRepo: the driver pays the passenger)', async () => {
+    seedSession('support');
+    getJson('/api/v1/admin/support/tickets/2', ticketDetail({ booking: booking({ status: 'cancelled', paymentStatus: null, fare: null }) }));
+    renderApp('/support/tickets/2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Reverse the compensation' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('taken back from the passenger and returned to the driver');
+  });
+
+  it('after a refusal the page loads the ticket again, because it is out of date', async () => {
+    seedSession('support');
+    let reads = 0;
+    server.use(http.get(`${A}/support/tickets/2`, () => { reads += 1; return HttpResponse.json(ticketDetail()); }));
+    mockError('post', '/api/v1/admin/support/tickets/{id}/resolve', 409, 'TICKET_CLOSED');
+    renderApp('/support/tickets/2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Resolve' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/^Resolution/), 'done');
+    const before = reads;
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Resolve/ }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    await waitFor(() => { expect(reads).toBeGreaterThan(before); });
+  });
+
   it('says so when the ticket does not exist', async () => {
     seedSession('support');
     mockCounts();
@@ -165,11 +233,16 @@ describe('Users', () => {
   });
 });
 
-const userDetail = (status: string) => ({
+type UserFile = paths['/api/v1/admin/users/{id}']['get']['responses'][200]['content']['application/json'];
+type UserStatus = UserFile['data']['user']['status'];
+const DRIVER = { status: 'approved', vehicle: { plateNumber: '12-3456', model: 'Leaf', color: 'White', type: 'electric', seatCapacity: 4 }, reverificationDate: '2033-12-31', pendingVehicleChange: true } as const;
+// typed from the API description, so the mock cannot drift from what the server sends
+const userDetail = (status: UserStatus): UserFile => ({
   data: {
-    user: { id: 6, fullName: 'Omar Haddad', phone: '+962791000006', photoUrl: null, status, lastMode: 'driver', driver: true, wallet: { balance: '3.00', held: '1.00', available: '2.00' }, rating: { asDriver: { average: 4.5, count: 2 }, asPassenger: null }, createdAt: '2026-11-01T00:00:00.000Z', failedLogins: 0 },
-    driverProfile: { status: 'approved', vehicle: { plateNumber: '12-3456', model: 'Leaf', color: 'White', type: 'electric', seatCapacity: 4 }, reverificationDate: '2033-12-31', pendingVehicleChange: null },
-    recentBookings: [], recentRides: [], recentTransactions: [], openTickets: [], flags: [],
+    user: { id: 6, fullName: 'Omar Haddad', phone: '+962791000006', photoUrl: null, status, lastMode: 'driver', driver: DRIVER, wallet: { balance: '3.00', held: '1.00', available: '2.00' }, rating: { asDriver: { average: 4.5, count: 2 }, asPassenger: { average: null, count: 0 } }, createdAt: '2026-11-01T00:00:00.000Z', failedLogins: 0 },
+    driverProfile: DRIVER,
+    recentBookings: [], recentRides: [], openTickets: [], flags: [],
+    recentTransactions: [{ id: 40, type: 'deposit_forfeit', amount: '1.00', status: 'completed', rideId: 3, bookingId: 13, cliqReference: null, note: null, createdAt: '2026-12-01T09:00:00.000Z' }],
   },
 });
 
@@ -181,6 +254,8 @@ describe('User detail', () => {
     renderApp('/support/users/6');
     expect(await screen.findByRole('heading', { level: 1, name: 'Omar Haddad' })).toBeInTheDocument();
     expect(screen.getByText('3.00 JOD')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Vehicle change waiting/ })).toHaveTextContent('Yes');
+    expect(within(screen.getByRole('table', { name: 'Recent payment records' })).getByText('Deposit forfeited')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Suspend' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ban' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reinstate' })).toBeNull();
@@ -237,6 +312,7 @@ describe('Ride detail', () => {
     const seen = capture('post', '/api/v1/admin/rides/3/force-cancel', { data: { ride: { id: 3 }, cancelledBookingIds: [4] } });
     renderApp('/support/rides/3');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ride #3' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sara Khalil' })).toHaveAttribute('href', '/support/users/3');
     await expectNoAxeViolations(document.body);
     await userEvent.click(screen.getByRole('button', { name: 'Force-cancel this ride' }));
     const dialog = await screen.findByRole('dialog', { name: 'Force-cancel this ride?' });

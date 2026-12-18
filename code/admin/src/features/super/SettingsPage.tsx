@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
-import { ReasonAction } from '../support/ReasonAction';
+import { ActionButton } from '../../components/ActionButton';
 import { fetchSettings, SETTING_KEYS, SETTING_RULES, superKeys, updateSetting, type SettingKey } from './api';
 import { useRefreshSuper } from './useRefresh';
 
@@ -23,7 +23,7 @@ function SettingRow({ settingKey, current }: { settingKey: SettingKey; current: 
       </Table.Td>
       <Table.Td>{item.what}</Table.Td>
       <Table.Td>
-        <ReasonAction
+        <ActionButton
           label={x.change}
           ariaLabel={x.changeLabel(item.name)}
           title={x.title2(item.name)}
@@ -36,7 +36,7 @@ function SettingRow({ settingKey, current }: { settingKey: SettingKey; current: 
           confirmLabel={x.confirm}
           reasonLabel={t.support.reasonLabel}
           confirmDisabled={!valid}
-          refreshWith={refresh}
+          refresh={refresh}
           onOpen={() => { setValue(''); }}
           extra={
             <TextInput

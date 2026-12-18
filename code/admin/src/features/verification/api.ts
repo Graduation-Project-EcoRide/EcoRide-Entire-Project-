@@ -4,7 +4,8 @@ import { queryKeys } from '../../api/queryKeys';
 export const REJECT_REASONS = ['DOCUMENT_UNREADABLE', 'DOCUMENT_EXPIRED', 'DETAILS_MISMATCH', 'NOT_ELECTRIC_OR_HYBRID', 'INSURANCE_INVALID', 'OTHER'] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
-export const PAGE_SIZE = 20;
+/** The server's largest page: the queue is small, so one page normally holds all of it and the kind filter (made in the browser) sees every item. */
+export const PAGE_SIZE = 100;
 
 /** The query keys of the feature, all under the `verification` root so a live event refreshes them (realtime/invalidation.ts). */
 export const verificationKeys = {

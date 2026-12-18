@@ -2,6 +2,7 @@
 // The order of the tests matters: they share the seed, and each step starts from what the one before left.
 const request = require('supertest');
 const { makeApp, rebuildTestDb } = require('../helpers/api');
+const { loadSpec } = require('../../src/app');
 const { checksClean } = require('../helpers/scenario');
 const userRepo = require('../../src/db/userRepo');
 const rideRepo = require('../../src/db/rideRepo');
@@ -97,6 +98,13 @@ describe('finding users', () => {
     expect(layla.driverProfile).toMatchObject({ status: 'approved', vehicle: { plateNumber: '12-34567' } });
     expect(layla.recentRides.map(r => r.id)).toEqual(expect.arrayContaining([3, 4]));
     expect(layla.recentTransactions.length).toBeGreaterThan(0);
+
+    // the answer has exactly the fields the API description promises (the admin website's types are generated from it)
+    const { components: { schemas } } = loadSpec();
+    const keysOf = name => Object.keys(schemas[name].properties).sort();
+    expect(Object.keys(layla.user).sort()).toEqual([...keysOf('User'), 'failedLogins'].sort());
+    expect(Object.keys(layla.driverProfile).sort()).toEqual(keysOf('UserDriver'));
+    for (const row of layla.recentTransactions) expect(Object.keys(row).sort()).toEqual(keysOf('WalletTransaction'));
 
     const omar = (await aget('/admin/users/2')).body.data;
     expect(omar.openTickets.map(t => t.id)).toContain(1);

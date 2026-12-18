@@ -13,6 +13,7 @@ export const queryKeys = {
   rides: ['rides'] as const,
   tickets: ['tickets'] as const,
   admins: ['admins'] as const,
+  reports: ['reports'] as const,
   settings: ['settings'] as const,
   auditLog: ['auditLog'] as const,
 };

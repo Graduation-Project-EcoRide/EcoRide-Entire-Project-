@@ -1,6 +1,7 @@
 import { Button, Group, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime, jordanDayStart, nextDay } from '../../lib/format';
@@ -107,17 +108,7 @@ export function AuditLogPage() {
           </>
         )
       ) : null}
-      {list.isSuccess && (page > 1 || list.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {t.super.previous}
-          </Button>
-          <Text size="sm">{t.super.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!list.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {t.super.next}
-          </Button>
-        </Group>
-      ) : null}
+      {list.isSuccess ? <Pager page={page} hasMore={list.data.meta.hasMore} onPage={setPage} /> : null}
     </Stack>
   );
 }

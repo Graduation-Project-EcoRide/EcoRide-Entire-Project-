@@ -52,6 +52,18 @@ describe('the Verification queue', () => {
     expect(within(rows[0]!).getByText('Khaled Saleh')).toBeInTheDocument();
   });
 
+  it('asks for the largest page the server allows, so the kind filter sees the whole queue; says so when it does not', async () => {
+    seedSession('verification');
+    const seen: URL[] = [];
+    server.use(http.get(`${API_BASE_URL}${ITEMS_PATH}`, ({ request }) => { seen.push(new URL(request.url)); return HttpResponse.json({ data: [verificationItem(5, 3000)], meta: { page: 1, pageSize: 100, hasMore: true } }); }));
+    renderApp('/verification');
+    await screen.findByRole('table');
+    expect(seen[0]?.searchParams.get('pageSize')).toBe('100');
+    expect(screen.queryByText(/The filter looks at the 100 oldest items/)).toBeNull(); // no filter chosen
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'Renewal');
+    expect(screen.getByText(/The filter looks at the 100 oldest items/)).toBeInTheDocument();
+  });
+
   it('says so when nothing is waiting, and when a kind has nothing on the page', async () => {
     seedSession('verification');
     mockJson('get', ITEMS_PATH, 200, { data: [], meta: META });

@@ -1,7 +1,8 @@
-import { Button, Group, NativeSelect, Stack, Table, Text, Title } from '@mantine/core';
+import { Button, NativeSelect, Stack, Table, Text, Title } from '@mantine/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime, formatWait } from '../../lib/format';
@@ -36,6 +37,7 @@ export function VerificationPage() {
         data={[{ value: '', label: t.verification.filterAll }, ...KINDS.map((k) => ({ value: k, label: t.verification.kinds[k] }))]}
         w={260}
       />
+      {kind !== '' && queue.data?.meta.hasMore ? <Text size="sm">{t.verification.filterPartial}</Text> : null}
       {queue.isPending ? <LoadingState /> : null}
       {queue.isError ? <ErrorState error={queue.error} onRetry={() => void queue.refetch()} /> : null}
       {queue.isSuccess ? (
@@ -85,17 +87,7 @@ export function VerificationPage() {
           </>
         )
       ) : null}
-      {queue.isSuccess && (page > 1 || queue.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {t.verification.previous}
-          </Button>
-          <Text size="sm">{t.verification.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!queue.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {t.verification.next}
-          </Button>
-        </Group>
-      ) : null}
+      {queue.isSuccess ? <Pager page={page} hasMore={queue.data.meta.hasMore} onPage={setPage} /> : null}
     </Stack>
   );
 }

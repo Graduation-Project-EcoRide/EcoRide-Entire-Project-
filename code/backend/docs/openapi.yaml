@@ -6148,9 +6148,21 @@ paths:
                 properties:
                   data:
                     type: object
+                    required: [user, driverProfile, recentBookings, recentRides, recentTransactions, openTickets, flags]
                     properties:
-                      user: { type: object, description: The "me" object plus failedLogins, additionalProperties: true }
-                      driverProfile: { type: [object, 'null'], additionalProperties: true }
+                      user:
+                        description: The user as GET /me gives it, plus the count of failed sign-ins
+                        allOf:
+                          - $ref: '#/components/schemas/User'
+                          - type: object
+                            required: [failedLogins]
+                            properties:
+                              failedLogins: { type: integer, minimum: 0 }
+                      driverProfile:
+                        description: Null when the user never applied as a driver
+                        oneOf:
+                          - type: 'null'
+                          - $ref: '#/components/schemas/UserDriver'
                       recentBookings:
                         type: array
                         items: { $ref: '#/components/schemas/Booking' }
@@ -6159,7 +6171,7 @@ paths:
                         items: { $ref: '#/components/schemas/RideSummary' }
                       recentTransactions:
                         type: array
-                        items: { type: object, additionalProperties: true }
+                        items: { $ref: '#/components/schemas/WalletTransaction' }
                       openTickets:
                         type: array
                         items: { $ref: '#/components/schemas/TicketBrief' }
@@ -6168,8 +6180,19 @@ paths:
                         items: { $ref: '#/components/schemas/TicketBrief' }
               example:
                 data:
-                  user: {}
-                  driverProfile: {}
+                  user:
+                    id: 2
+                    fullName: Omar Nasser
+                    phone: '+962791000002'
+                    photoUrl: null
+                    status: active
+                    lastMode: driver
+                    driver: { status: approved, vehicle: { plateNumber: 12-34567, model: Toyota Prius, color: White, type: hybrid, seatCapacity: 4 }, reverificationDate: '2033-12-31', pendingVehicleChange: false }
+                    wallet: { balance: '12.50', held: '1.00', available: '11.50' }
+                    rating: { asDriver: { average: 4.5, count: 2 }, asPassenger: { average: null, count: 0 } }
+                    createdAt: 2026-10-01T08:00:00.000Z
+                    failedLogins: 0
+                  driverProfile: { status: approved, vehicle: { plateNumber: 12-34567, model: Toyota Prius, color: White, type: hybrid, seatCapacity: 4 }, reverificationDate: '2033-12-31', pendingVehicleChange: false }
                   recentBookings:
                     - id: 1
                       rideId: 1
@@ -6252,7 +6275,7 @@ paths:
                       cancelReason: A short text written by the user
                       cancelledAt: 2026-12-02T08:00:00.000Z
                   recentTransactions:
-                    - {}
+                    - { id: 31, type: fare, amount: "1.45", status: completed, rideId: 2, bookingId: 3, cliqReference: null, note: null, createdAt: 2026-10-20T06:10:00.000Z }
                   openTickets:
                     - id: 1
                       category: text
@@ -7375,6 +7398,22 @@ components:
       properties:
         average: { type: [number, 'null'], description: Null until the first rating, example: 4.5 }
         count: { type: integer }
+    UserDriver:
+      type: object
+      description: The driver role of a user, as the user and Support see it (the vehicle on record; whether a vehicle change waits for review).
+      required: [status, vehicle, reverificationDate, pendingVehicleChange]
+      properties:
+        status: { type: string, enum: [pending, approved, rejected, suspended] }
+        vehicle:
+          type: object
+          properties:
+            plateNumber: { type: string }
+            model: { type: string }
+            color: { type: string }
+            type: { type: string, enum: [electric, hybrid] }
+            seatCapacity: { type: integer }
+        reverificationDate: { type: [string, 'null'], format: date }
+        pendingVehicleChange: { type: boolean }
     User:
       type: object
       required: [id, fullName, phone, photoUrl, status, lastMode, driver, wallet, rating, createdAt]
@@ -7389,20 +7428,7 @@ components:
           description: Null when the user never applied as a driver.
           oneOf:
             - type: 'null'
-            - type: object
-              required: [status, vehicle, reverificationDate, pendingVehicleChange]
-              properties:
-                status: { type: string, enum: [pending, approved, rejected, suspended] }
-                vehicle:
-                  type: object
-                  properties:
-                    plateNumber: { type: string }
-                    model: { type: string }
-                    color: { type: string }
-                    type: { type: string, enum: [electric, hybrid] }
-                    seatCapacity: { type: integer }
-                reverificationDate: { type: [string, 'null'], format: date }
-                pendingVehicleChange: { type: boolean }
+            - $ref: '#/components/schemas/UserDriver'
         wallet:
           type: object
           required: [balance, held, available]

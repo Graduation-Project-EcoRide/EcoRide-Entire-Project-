@@ -2937,6 +2937,22 @@ export interface components {
             average: number | null;
             count: number;
         };
+        /** @description The driver role of a user, as the user and Support see it (the vehicle on record; whether a vehicle change waits for review). */
+        UserDriver: {
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended";
+            vehicle: {
+                plateNumber?: string;
+                model?: string;
+                color?: string;
+                /** @enum {string} */
+                type?: "electric" | "hybrid";
+                seatCapacity?: number;
+            };
+            /** Format: date */
+            reverificationDate: string | null;
+            pendingVehicleChange: boolean;
+        };
         User: {
             /** @example 4 */
             id: number;
@@ -2951,21 +2967,7 @@ export interface components {
             /** @enum {string} */
             lastMode: "passenger" | "driver";
             /** @description Null when the user never applied as a driver. */
-            driver: null | {
-                /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "suspended";
-                vehicle: {
-                    plateNumber?: string;
-                    model?: string;
-                    color?: string;
-                    /** @enum {string} */
-                    type?: "electric" | "hybrid";
-                    seatCapacity?: number;
-                };
-                /** Format: date */
-                reverificationDate: string | null;
-                pendingVehicleChange: boolean;
-            };
+            driver: null | components["schemas"]["UserDriver"];
             wallet: {
                 balance: components["schemas"]["Money"];
                 held: components["schemas"]["Money"];
@@ -11400,8 +11402,55 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
-                     *         "user": {},
-                     *         "driverProfile": {},
+                     *         "user": {
+                     *           "id": 2,
+                     *           "fullName": "Omar Nasser",
+                     *           "phone": "+962791000002",
+                     *           "photoUrl": null,
+                     *           "status": "active",
+                     *           "lastMode": "driver",
+                     *           "driver": {
+                     *             "status": "approved",
+                     *             "vehicle": {
+                     *               "plateNumber": "12-34567",
+                     *               "model": "Toyota Prius",
+                     *               "color": "White",
+                     *               "type": "hybrid",
+                     *               "seatCapacity": 4
+                     *             },
+                     *             "reverificationDate": "2033-12-31",
+                     *             "pendingVehicleChange": false
+                     *           },
+                     *           "wallet": {
+                     *             "balance": "12.50",
+                     *             "held": "1.00",
+                     *             "available": "11.50"
+                     *           },
+                     *           "rating": {
+                     *             "asDriver": {
+                     *               "average": 4.5,
+                     *               "count": 2
+                     *             },
+                     *             "asPassenger": {
+                     *               "average": null,
+                     *               "count": 0
+                     *             }
+                     *           },
+                     *           "createdAt": "2026-10-01T08:00:00.000Z",
+                     *           "failedLogins": 0
+                     *         },
+                     *         "driverProfile": {
+                     *           "status": "approved",
+                     *           "vehicle": {
+                     *             "plateNumber": "12-34567",
+                     *             "model": "Toyota Prius",
+                     *             "color": "White",
+                     *             "type": "hybrid",
+                     *             "seatCapacity": 4
+                     *           },
+                     *           "reverificationDate": "2033-12-31",
+                     *           "pendingVehicleChange": false
+                     *         },
                      *         "recentBookings": [
                      *           {
                      *             "id": 1,
@@ -11503,7 +11552,17 @@ export interface operations {
                      *           }
                      *         ],
                      *         "recentTransactions": [
-                     *           {}
+                     *           {
+                     *             "id": 31,
+                     *             "type": "fare",
+                     *             "amount": "1.45",
+                     *             "status": "completed",
+                     *             "rideId": 2,
+                     *             "bookingId": 3,
+                     *             "cliqReference": null,
+                     *             "note": null,
+                     *             "createdAt": "2026-10-20T06:10:00.000Z"
+                     *           }
                      *         ],
                      *         "openTickets": [
                      *           {
@@ -11528,20 +11587,17 @@ export interface operations {
                      */
                     "application/json": {
                         data: {
-                            /** @description The "me" object plus failedLogins */
-                            user?: {
-                                [key: string]: unknown;
+                            /** @description The user as GET /me gives it, plus the count of failed sign-ins */
+                            user: components["schemas"]["User"] & {
+                                failedLogins: number;
                             };
-                            driverProfile?: {
-                                [key: string]: unknown;
-                            } | null;
-                            recentBookings?: components["schemas"]["Booking"][];
-                            recentRides?: components["schemas"]["RideSummary"][];
-                            recentTransactions?: {
-                                [key: string]: unknown;
-                            }[];
-                            openTickets?: components["schemas"]["TicketBrief"][];
-                            flags?: components["schemas"]["TicketBrief"][];
+                            /** @description Null when the user never applied as a driver */
+                            driverProfile: null | components["schemas"]["UserDriver"];
+                            recentBookings: components["schemas"]["Booking"][];
+                            recentRides: components["schemas"]["RideSummary"][];
+                            recentTransactions: components["schemas"]["WalletTransaction"][];
+                            openTickets: components["schemas"]["TicketBrief"][];
+                            flags: components["schemas"]["TicketBrief"][];
                         };
                     };
                 };

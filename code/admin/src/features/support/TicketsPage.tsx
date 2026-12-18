@@ -2,10 +2,12 @@ import { Badge, Button, Group, NativeSelect, Stack, Table, Text, Title } from '@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Pager } from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime } from '../../lib/format';
 import { ticketCategoryLabel } from '../../lib/labels';
+import { useNow } from '../../lib/useNow';
 import { fetchTickets, supportKeys, TICKET_CATEGORIES, TICKET_STATUSES, type TicketCategory, type TicketFilters, type TicketStatus } from './api';
 
 const isStatus = (v: string): v is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(v);
@@ -20,6 +22,9 @@ export function TicketsPage() {
   const [page, setPage] = useState(1);
   const queue = useQuery({ queryKey: supportKeys.tickets(filters, page), queryFn: () => fetchTickets(filters, page), placeholderData: keepPreviousData });
   const rows = queue.data?.data ?? [];
+  const now = useNow();
+  const late = (decideBy: string | null | undefined, status: string | undefined): boolean =>
+    decideBy !== null && decideBy !== undefined && status !== 'resolved' && status !== 'merged' && Date.parse(decideBy) < now.getTime();
 
   const change = (patch: TicketFilters, drop: keyof TicketFilters) => {
     const next: TicketFilters = { ...filters, ...patch };
@@ -102,7 +107,13 @@ export function TicketsPage() {
                           {formatDateTime(row.createdAt)}
                           {row.decideBy ? (
                             <Text size="xs" c="dimmed">
-                              {x.decideBy(formatDateTime(row.decideBy))}
+                              {x.decideBy(formatDateTime(row.decideBy))}{' '}
+                              {/* the deadline is shown in words as well as colour (roadmap A-3.3) */}
+                              {late(row.decideBy, row.status) ? (
+                                <Badge component="span" color="red" size="xs">
+                                  {x.overdue}
+                                </Badge>
+                              ) : null}
                             </Text>
                           ) : null}
                         </Table.Td>
@@ -120,17 +131,7 @@ export function TicketsPage() {
           </>
         )
       ) : null}
-      {queue.isSuccess && (page > 1 || queue.data.meta.hasMore) ? (
-        <Group>
-          <Button variant="default" size="xs" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); }}>
-            {t.support.previous}
-          </Button>
-          <Text size="sm">{t.support.page(page)}</Text>
-          <Button variant="default" size="xs" disabled={!queue.data.meta.hasMore} onClick={() => { setPage((p) => p + 1); }}>
-            {t.support.next}
-          </Button>
-        </Group>
-      ) : null}
+      {queue.isSuccess ? <Pager page={page} hasMore={queue.data.meta.hasMore} onPage={setPage} /> : null}
     </Stack>
   );
 }

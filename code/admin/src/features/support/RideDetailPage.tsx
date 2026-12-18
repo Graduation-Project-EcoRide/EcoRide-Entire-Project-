@@ -1,12 +1,13 @@
 import { Alert, Badge, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/errors';
 import { ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDateTime, formatMoney, formatRate } from '../../lib/format';
 import { fetchRide, forceCancelRide, supportKeys } from './api';
-import { ReasonAction } from './ReasonAction';
+import { ActionButton } from '../../components/ActionButton';
+import { useRefreshSupport } from './useRefresh';
 
 const CANCELLABLE = ['available', 'full', 'in_progress'];
 const OPEN_BOOKING = ['pending', 'accepted', 'on_board'];
@@ -16,9 +17,13 @@ export function RideDetailPage() {
   const x = t.support.ride;
   const id = Number(useParams()['id']);
   const detail = useQuery({ queryKey: supportKeys.ride(id), queryFn: () => fetchRide(id), enabled: Number.isInteger(id) && id > 0, retry: false });
+  const refresh = useRefreshSupport();
+  const navigate = useNavigate();
 
+  // a ride is opened from a ticket or from a user's file: Back returns there (or to the tickets when the page was opened directly)
+  const cameFromThisSite = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
   const back = (
-    <Button component={Link} to="/support/tickets" variant="subtle" size="xs" w="fit-content">
+    <Button variant="subtle" size="xs" w="fit-content" onClick={() => { void (cameFromThisSite ? navigate(-1) : navigate('/support/tickets')); }}>
       {x.back}
     </Button>
   );
@@ -60,7 +65,7 @@ export function RideDetailPage() {
               [x.fields.arrival, formatDateTime(ride?.estArrivalAt)],
               [x.fields.seats, `${String(ride?.seatsAvailable ?? '')}/${String(ride?.seatsTotal ?? '')}`],
               [x.fields.rate, formatRate(ride?.ratePerKm)],
-              [x.fields.vehicle, ride?.vehicleType ?? ''],
+              [x.fields.vehicle, ride ? t.verification.vehicleTypes[ride.vehicleType] : '—'],
               ...(cancelledBy ? ([[x.fields.cancelledBy, x.cancelledBy[cancelledBy]], [x.fields.cancelReason, ride?.cancelReason ?? '—']] as const) : []),
             ] as readonly (readonly [string, string])[]).map(([k, v]) => (
               <Table.Tr key={k}>
@@ -74,12 +79,13 @@ export function RideDetailPage() {
         </Table>
         {CANCELLABLE.includes(status) ? (
           <Group mt="md">
-            <ReasonAction
+            <ActionButton
               label={x.cancel}
               title={x.cancelTitle}
               body={<Text>{x.cancelBody(id, open)}</Text>}
               confirmLabel={x.cancelConfirm}
               color="red"
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
               run={async (reason) => {
                 const res = await forceCancelRide(id, reason);
@@ -112,9 +118,11 @@ export function RideDetailPage() {
                 {bookings.map((b) => (
                   <Table.Tr key={b.id}>
                     <Table.Td>{b.id}</Table.Td>
-                    <Table.Td>{b.passenger?.fullName ?? ''}</Table.Td>
+                    <Table.Td>
+                      {b.passenger ? <Link to={`/support/users/${b.passenger.id}`}>{b.passenger.fullName ?? t.support.users.unnamed(b.passenger.id ?? 0)}</Link> : '—'}
+                    </Table.Td>
                     <Table.Td>{t.support.bookingStatuses[b.status]}</Table.Td>
-                    <Table.Td>{b.paymentStatus ? t.support.paymentStatuses[b.paymentStatus] : ''}</Table.Td>
+                    <Table.Td>{b.paymentStatus ? t.support.paymentStatuses[b.paymentStatus] : '—'}</Table.Td>
                     <Table.Td>{formatMoney(b.fare)}</Table.Td>
                   </Table.Tr>
                 ))}

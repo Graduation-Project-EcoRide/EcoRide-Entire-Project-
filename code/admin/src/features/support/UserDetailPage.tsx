@@ -2,23 +2,17 @@ import { Alert, Badge, Button, Group, Paper, Stack, Table, Text, Title } from '@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/errors';
+import type { components } from '../../api/generated/schema';
+import { LedgerTable } from '../../components/LedgerTable';
 import { ErrorState, LoadingState } from '../../components/PageState';
 import { t } from '../../i18n/en';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { ticketCategoryLabel } from '../../lib/labels';
 import { banUser, fetchUser, reinstateUser, suspendUser, supportKeys } from './api';
-import { ReasonAction } from './ReasonAction';
+import { ActionButton } from '../../components/ActionButton';
+import { useRefreshSupport } from './useRefresh';
 
-interface Wallet { balance?: string; held?: string; available?: string }
-interface Rating { average?: number | null; count?: number }
-interface Profile {
-  id?: number; fullName?: string | null; phone?: string; status?: string; lastMode?: string | null; createdAt?: string; failedLogins?: number;
-  wallet?: Wallet; rating?: { asDriver?: Rating | null; asPassenger?: Rating | null };
-}
-interface DriverInfo {
-  status?: string; reverificationDate?: string | null; pendingVehicleChange?: unknown;
-  vehicle?: { plateNumber?: string; model?: string; color?: string; type?: string; seatCapacity?: number } | null;
-}
+type Rating = components['schemas']['Rating'];
 
 const ratingText = (r: Rating | null | undefined): string => {
   const x = t.support.user;
@@ -30,6 +24,7 @@ export function UserDetailPage() {
   const x = t.support.user;
   const id = Number(useParams()['id']);
   const detail = useQuery({ queryKey: supportKeys.user(id), queryFn: () => fetchUser(id), enabled: Number.isInteger(id) && id > 0, retry: false });
+  const refresh = useRefreshSupport();
 
   const back = (
     <Button component={Link} to="/support/users" variant="subtle" size="xs" w="fit-content">
@@ -48,16 +43,14 @@ export function UserDetailPage() {
   }
 
   const data = detail.data;
-  const user = (data.user ?? {}) as Profile;
-  const driver = (data.driverProfile ?? null) as DriverInfo | null;
+  const user = data.user;
+  const driver = data.driverProfile ?? null;
+  // a deleted account has no name any more, although the shared User schema (made for GET /me) says the name is always there
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const name = user.fullName ?? t.support.users.unnamed(id);
-  const status = user.status ?? '';
-  const statusName = status in t.support.userStatuses ? t.support.userStatuses[status as keyof typeof t.support.userStatuses] : status;
-  const bookings = data.recentBookings ?? [];
-  const rides = data.recentRides ?? [];
-  const payments = (data.recentTransactions ?? []) as { id: number; type?: string; amount?: string; status?: string; createdAt?: string }[];
-  const tickets = data.openTickets ?? [];
-  const flags = data.flags ?? [];
+  const status = user.status;
+  const statusName = t.support.userStatuses[status];
+  const { recentBookings: bookings, recentRides: rides, recentTransactions: payments, openTickets: tickets, flags } = data;
   const canSuspend = status === 'active';
   const canBan = status === 'active' || status === 'suspended';
   const canReinstate = status === 'suspended';
@@ -102,16 +95,16 @@ export function UserDetailPage() {
           <Table.Tbody>
             {([
               [x.fields.id, String(id)],
-              [x.fields.phone, user.phone ?? ''],
+              [x.fields.phone, user.phone],
               [x.fields.status, statusName],
-              [x.fields.mode, user.lastMode ?? '—'],
+              [x.fields.mode, user.lastMode],
               [x.fields.joined, formatDate(user.createdAt)],
-              [x.fields.failedLogins, String(user.failedLogins ?? 0)],
-              [x.fields.balance, formatMoney(user.wallet?.balance)],
-              [x.fields.held, formatMoney(user.wallet?.held)],
-              [x.fields.available, formatMoney(user.wallet?.available)],
-              [x.fields.ratingDriver, ratingText(user.rating?.asDriver)],
-              [x.fields.ratingPassenger, ratingText(user.rating?.asPassenger)],
+              [x.fields.failedLogins, String(user.failedLogins)],
+              [x.fields.balance, formatMoney(user.wallet.balance)],
+              [x.fields.held, formatMoney(user.wallet.held)],
+              [x.fields.available, formatMoney(user.wallet.available)],
+              [x.fields.ratingDriver, ratingText(user.rating.asDriver)],
+              [x.fields.ratingPassenger, ratingText(user.rating.asPassenger)],
             ] as const).map(([k, v]) => (
               <Table.Tr key={k}>
                 <Table.Th scope="row" w="40%">
@@ -133,15 +126,15 @@ export function UserDetailPage() {
             <Table.Tbody>
               <Table.Tr>
                 <Table.Th scope="row" w="40%">{x.driverFields.status}</Table.Th>
-                <Table.Td>{driver.status ?? ''}</Table.Td>
+                <Table.Td>{t.verification.statuses[driver.status]}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Th scope="row">{x.driverFields.vehicle}</Table.Th>
-                <Table.Td>{[driver.vehicle?.model, driver.vehicle?.color, driver.vehicle?.type].filter(Boolean).join(', ') || '—'}</Table.Td>
+                <Table.Td>{[driver.vehicle.model, driver.vehicle.color, driver.vehicle.type ? t.verification.vehicleTypes[driver.vehicle.type] : undefined].filter(Boolean).join(', ') || '—'}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Th scope="row">{x.driverFields.plate}</Table.Th>
-                <Table.Td>{driver.vehicle?.plateNumber ?? '—'}</Table.Td>
+                <Table.Td>{driver.vehicle.plateNumber ?? '—'}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Th scope="row">{x.driverFields.reverification}</Table.Th>
@@ -162,33 +155,36 @@ export function UserDetailPage() {
         </Title>
         <Group>
           {canSuspend ? (
-            <ReasonAction
+            <ActionButton
               label={x.suspend}
               title={x.suspendTitle}
               body={<Text>{x.suspendBody(name)}</Text>}
               confirmLabel={x.suspendConfirm}
               color="orange"
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
               run={async (reason) => answer(x.suspended)(await suspendUser(id, reason))}
             />
           ) : null}
           {canBan ? (
-            <ReasonAction
+            <ActionButton
               label={x.ban}
               title={x.banTitle}
               body={<Text>{x.banBody(name)}</Text>}
               confirmLabel={x.banConfirm}
               color="red"
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
               run={async (reason) => answer(x.banned)(await banUser(id, reason))}
             />
           ) : null}
           {canReinstate ? (
-            <ReasonAction
+            <ActionButton
               label={x.reinstate}
               title={x.reinstateTitle}
               body={<Text>{x.reinstateBody(name)}</Text>}
               confirmLabel={x.reinstateConfirm}
+              refresh={refresh}
               reasonLabel={t.support.reasonLabel}
               run={async (reason) => {
                 await reinstateUser(id, reason);
@@ -287,34 +283,7 @@ export function UserDetailPage() {
         <Title order={2} size="h4" mb="xs">
           {x.payments}
         </Title>
-        {payments.length === 0 ? (
-          <Text c="dimmed">{x.none}</Text>
-        ) : (
-          <Table.ScrollContainer minWidth={500}>
-            <Table aria-label={x.payments}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th scope="col">{t.support.ticket.paymentColumns.id}</Table.Th>
-                  <Table.Th scope="col">{t.support.ticket.paymentColumns.type}</Table.Th>
-                  <Table.Th scope="col">{t.support.ticket.paymentColumns.amount}</Table.Th>
-                  <Table.Th scope="col">{t.support.ticket.paymentColumns.status}</Table.Th>
-                  <Table.Th scope="col">{t.support.ticket.paymentColumns.when}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {payments.map((p) => (
-                  <Table.Tr key={p.id}>
-                    <Table.Td>{p.id}</Table.Td>
-                    <Table.Td>{p.type}</Table.Td>
-                    <Table.Td>{formatMoney(p.amount)}</Table.Td>
-                    <Table.Td>{p.status}</Table.Td>
-                    <Table.Td>{formatDateTime(p.createdAt)}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        )}
+        <LedgerTable label={x.payments} rows={payments} empty={x.none} />
       </section>
     </Stack>
   );
