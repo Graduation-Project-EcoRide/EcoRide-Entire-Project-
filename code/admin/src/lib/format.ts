@@ -97,3 +97,15 @@ export function nextDay(day: string): string {
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * A date and time picked in Jordan time ("2026-12-20", "22:30") as the UTC ISO string the server takes. The offset is read from Intl for
+ * that moment, like jordanDayStart, and the result is checked against the clock so a time that does not exist (a clock change) is refused.
+ */
+export function jordanDateTime(day: string, time: string): string {
+  const guess = Date.parse(`${day}T${time}:00Z`);
+  if (Number.isNaN(guess)) throw new RangeError(`Not a date and time: ${day} ${time}`);
+  const part = (type: string): number => Number(zoneClock.formatToParts(new Date(guess)).find((p) => p.type === type)?.value);
+  const shown = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
+  return new Date(guess - (shown - guess)).toISOString();
+}

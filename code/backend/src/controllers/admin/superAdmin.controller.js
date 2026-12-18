@@ -1,5 +1,6 @@
 const admins = require('../../services/adminManagementService');
 const settings = require('../../services/settingsService');
+const EVENTS = require('../../sockets/events');
 const broadcasts = require('../../services/broadcastService');
 const { ok, created, accepted, page } = require('../../lib/respond');
 const { toLimitOffset, pageOf } = require('../../lib/pagination');
@@ -22,7 +23,12 @@ async function deactivateAdmin(req, res) {
 }
 
 const getSettings = async (req, res) => ok(res, await settings.getAll(req.deps));
-const updateSetting = async (req, res) => ok(res, await settings.update(req.deps, req.admin.id, req.valid.params.key, req.valid.body.value, req.valid.body.reason, req.now));
+// F58: after the change is committed, every connected app is told which setting changed so it reloads GET /settings/public (the apps never wait for the next sign-in).
+async function updateSetting(req, res) {
+  const done = await settings.update(req.deps, req.admin.id, req.valid.params.key, req.valid.body.value, req.valid.body.reason, req.now);
+  req.deps.notifier.dispatch([{ to: 'room', room: 'users:all', event: EVENTS.SETTINGS_UPDATED, payload: { key: done.key } }]);
+  return ok(res, done);
+}
 
 function listAudit(req, res) {
   const { page: _p, pageSize: _s, ...filters } = req.valid.query;

@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "@jest/glob
 import * as auth from "../src/api/auth";
 import { setAuthToken, setUnauthorizedHandler, withTokenRotation } from "../src/api/client";
 import * as me from "../src/api/me";
+import { getPublicSettings } from "../src/api/settings";
 import { connectSocket, disconnectSocket, getSocket } from "../src/realtime/socket";
 
 type Stack = {
@@ -13,6 +14,7 @@ type Stack = {
   otp: { lastCode: (phone: string) => string | null };
   deps: { notifier: { dispatch: (items: unknown[]) => unknown } };
   post: (token: string | null, path: string, body?: unknown) => Promise<{ status: number; body: { data: { id: number } } }>;
+  put: (token: string | null, path: string, body?: unknown) => Promise<{ status: number; body: { data: { previous: string } } }>;
   upload: (method: string, token: string, path: string, fields?: Record<string, string>, files?: Record<string, Buffer>) => Promise<{ status: number; body: { data: { id: number } } }>;
   stop: () => Promise<void>;
 };
@@ -138,5 +140,23 @@ describe("live: the socket connection (Phase 2)", () => {
     await new Promise((resolve) => setTimeout(resolve, 1500)); // any late refusal of the old token would come now
     expect(reported).toBe(0);
     expect(getSocket()?.connected).toBe(true);
+  });
+
+  it("F58: when the Super Admin changes a setting the signed-in app hears settings:updated and reads the new value without signing in again", async () => {
+    const { token } = await newUser();
+    setAuthToken(token);
+    connectSocket(token);
+    await connected();
+    const received = collect("settings:updated");
+    const before = await getPublicSettings();
+    const superAdmin = await e2e.adminLogin(stack, "super");
+    const changed = await stack.put(superAdmin, "/admin/settings/rate_per_km_electric", { value: "0.031", reason: "Live test" });
+    expect(changed.status).toBe(200);
+    const event = (await eventually(() => received[0])) as { key: string };
+    expect(event.key).toBe("rate_per_km_electric");
+    const after = await getPublicSettings();
+    expect(before.ratesPerKm.electric).not.toBe("0.031");
+    expect(after.ratesPerKm.electric).toBe("0.031");
+    await stack.put(superAdmin, "/admin/settings/rate_per_km_electric", { value: changed.body.data.previous, reason: "Live test: put it back" });
   });
 });

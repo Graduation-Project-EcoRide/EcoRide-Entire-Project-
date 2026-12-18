@@ -14,6 +14,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    fileParallelism: false, // starting many workers at once sometimes failed every file with "failed to find the runner" on this machine
     restoreMocks: true,
     testTimeout: 15_000, // a few tests wait for the app's own retries of a failed request
   },

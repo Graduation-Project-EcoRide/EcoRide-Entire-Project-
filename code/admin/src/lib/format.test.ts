@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatMoney, formatRate, formatWait, jordanDay, jordanDayStart, nextDay } from './format';
+import { formatDate, formatDateTime, formatMoney, formatRate, formatWait, jordanDay, jordanDateTime, jordanDayStart, nextDay } from './format';
 
 describe('money', () => {
   it('is shown exactly as the server sent it, with JOD', () => {
@@ -72,5 +72,15 @@ describe('Jordan day boundaries', () => {
   });
   it('refuses something that is not a date', () => {
     expect(() => jordanDayStart('soon')).toThrow(RangeError);
+  });
+});
+
+describe('A date and time picked in Jordan time', () => {
+  it('is sent as UTC, three hours earlier (UTC+3)', () => {
+    expect(jordanDateTime('2026-12-20', '22:30')).toBe('2026-12-20T19:30:00.000Z');
+    expect(jordanDateTime('2026-12-20', '01:15')).toBe('2026-12-19T22:15:00.000Z');
+  });
+  it('refuses something that is not a date and time', () => {
+    expect(() => jordanDateTime('nope', '10:00')).toThrow(RangeError);
   });
 });

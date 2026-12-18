@@ -11,6 +11,7 @@ export default defineConfig({
   fullyParallel: false, // every test shares one database
   workers: 1,
   retries: 0,
+  timeout: 60_000, // the first page load of a cold Vite server can take longer than the default 30 s
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: WEB_URL,

@@ -22,6 +22,7 @@ export function ReasonAction({
   extra,
   run,
   onOpen,
+  refreshWith,
 }: {
   label: string;
   ariaLabel?: string;
@@ -37,9 +38,12 @@ export function ReasonAction({
   /** Does the request and returns the message to show. */
   run: (reason: string) => Promise<string>;
   onOpen?: () => void;
+  /** What to refresh after the action; the Support queries by default. */
+  refreshWith?: () => Promise<void>;
 }) {
   const [opened, setOpened] = useState(false);
-  const refresh = useRefreshSupport();
+  const refreshSupport = useRefreshSupport();
+  const refresh = refreshWith ?? refreshSupport;
   return (
     <>
       <Button

@@ -185,6 +185,21 @@ describe('settings', () => {
     expect((await api().get('/api/v1/admin/settings').set(await sup())).body.data).toEqual(before);
   });
 
+  test('F58: every connected user hears settings:updated with the key after a change; a refused change sends nothing; admins do not get it', async () => {
+    const user = await connect(await ctx.userToken(SARA));
+    const admin = await connect(await ctx.adminToken(SUPER));
+    const heard = [], adminHeard = [];
+    user.on('settings:updated', p => heard.push(p));
+    admin.on('settings:updated', p => adminHeard.push(p));
+    expect((await put('ef_petrol', { value: 'abc', reason: 'bad' })).status).toBeGreaterThanOrEqual(400);
+    await pause(150);
+    expect(heard).toEqual([]);
+    expect((await put('ef_petrol', { value: '0.180', reason: 'New factor' })).status).toBe(200);
+    expect(await waitFor(() => heard.length === 1)).toBe(true);
+    expect(heard[0]).toEqual({ key: 'ef_petrol' });
+    expect(adminHeard).toEqual([]);
+  });
+
   test('new rides copy the new rate; rides that already exist keep theirs; the apps see the change', async () => {
     const rideId = await rideRepo.create(ctx.pool, {
       driverId: LAYLA, start: { address: 'a', coord: [35.9, 31.95] }, end: { address: 'b', coord: [35.95, 31.97] }, routeCoords: [[35.9, 31.95], [35.95, 31.97]],
@@ -268,7 +283,7 @@ describe('audit log (F33)', () => {
     expect(all.body.data[0]).toMatchObject({ adminUsername: expect.any(String), action: expect.any(String), createdAt: expect.stringMatching(/Z$/) });
 
     const settings = await get('?action=update_setting');
-    expect(settings.body.data.length).toBe(4);
+    expect(settings.body.data.length).toBe(5);
     expect(settings.body.data.every(r => r.action === 'update_setting' && r.adminUsername === 'super' && r.targetType === 'setting')).toBe(true);
 
     const admin = await get('?targetType=admin&action=create_admin');

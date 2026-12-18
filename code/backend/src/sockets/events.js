@@ -11,6 +11,7 @@ module.exports = Object.freeze({
   RIDE_UPDATED: 'ride:updated',
   BOOKING_UPDATED: 'booking:updated',
   CHAT_MESSAGE: 'chat:message', // B21
+  SETTINGS_UPDATED: 'settings:updated', // F58 (admin phase A7): a setting was changed, the apps reload GET /settings/public
 
   // server -> admin dashboard
   ADMIN_COUNTS: 'admin:counts', // B25

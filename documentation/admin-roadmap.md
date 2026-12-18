@@ -14,7 +14,7 @@ The backend for it is already built and tested (backend phases B3, B8 to B13, B2
 | A4 | Verification | **done 2026-12-18, waiting for the owner's approval** |
 | A5 | Finance | **done 2026-12-18, waiting for the owner's approval** |
 | A6 | Support and moderation | **done 2026-12-18, waiting for the owner's approval** |
-| A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | not started |
+| A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | **done 2026-12-18, waiting for the owner's approval** |
 | A8 | Reports | not started |
 | A9 | The admin and the phone together (cross-app checks) | not started |
 | A10 | Hardening, accessibility and deployment | not started |
@@ -110,7 +110,7 @@ So, to make sure every admin action shows on the mobile app, each one is listed 
 
 Only these. Each one is part of the phase named, and needs the owner's yes before it is built, because it changes the backend or the app.
 
-1. **G1, the live settings (phase A7, backend decision F57 when approved).** After `PUT /admin/settings/{key}` succeeds, the backend emits `settings:updated` `{ key }` to every signed-in user (a broadcast to all user sockets). The mobile app's `SettingsProvider` reloads `GET /settings/public` on that event, after a socket reconnect, and when the app returns to the foreground, so new rates, the driver minimum and the match radius show without signing in again. Add the event to `docs/socket-events.md`, a backend test and a mobile live test.
+1. **G1, the live settings (phase A7, backend decision F58, approved and built 2026-12-18).** After `PUT /admin/settings/{key}` succeeds, the backend emits `settings:updated` `{ key }` to every signed-in user (a broadcast to all user sockets). The mobile app's `SettingsProvider` reloads `GET /settings/public` on that event, after a socket reconnect, and when the app returns to the foreground, so new rates, the driver minimum and the match radius show without signing in again. Add the event to `docs/socket-events.md`, a backend test and a mobile live test.
 2. **The admin website's origin in CORS.** Development already allows `http://localhost:5173` (`CORS_ORIGINS`). Phase A10 adds the production origin to the deployment notes. This is a configuration change, not code.
 
 Anything else found missing on the backend during a phase (a field, a filter, a sort) goes to the owner under "Outside the plan", with the screen that needs it, before it is built.
@@ -287,6 +287,21 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 6. Tests: each screen and action; a settings change appears in the audit log; with G1, a phone signed in before the change shows the new rate.
 
 **Mobile effect:** `MAINTENANCE` shows the banner; with G1, the new settings without signing in again.
+
+**As built (2026-12-18).**
+
+- **Where (website):** `code/admin/src/features/super` (`AdminsPage`, `SettingsPage`, `BroadcastsPage`, `AuditLogPage`, `api.ts`, `useRefresh.ts`); routes `/super/admins`, `/super/settings`, `/super/broadcasts`, `/super/audit-log`, all for the Super Admin only. `lib/format.ts` got `jordanDateTime` (a Jordan date and time as UTC, offset read from `Intl`). `ReasonAction` (Support) takes a `refreshWith` so other features reuse it.
+- **Where (G1, owner's yes: "start with A7"; decision F58 in `backend-fixes.md`):** backend `settings:updated` `{ key }` to the room `users:all` after the change commits (`superAdmin.controller.js`, `sockets/events.js`, `docs/socket-events.md`, test in `b10`); app: `src/settings/SettingsContext.tsx` now uses `useServerData` with that event, so the settings reload on the event, after a reconnect and on foreground (smoke test `SE`, live test in `live/realtime.test.ts`). The real `ecoride` database was also altered for F57 (owner's yes the same day).
+- **Results:** website: typecheck, lint (zero warnings), 268 component and unit tests, 108 browser tests (92 passed in the full run, 15 skipped by design; the one failure was the cold start of the first page and passed on rerun, so the browser tests now allow 60 s), `api:check` and the build pass. Backend: lint clean, 1304 tests pass (the new one: every connected user hears `settings:updated`, a refused change sends nothing, admins do not get it). App: typecheck and lint clean, 878 smoke tests pass (new section SE), 69 live tests pass (new: a Super Admin changes the electric rate and the signed-in app hears the event and reads the new rate). The Super Admin browser tests run against the real backend: create an admin who can sign in, change the electric rate (the server then holds 0.031), announce maintenance, deactivate the new admin (the old password stops working), and the audit log shows all four, filterable. The pages were not looked at in screenshots in this phase.
+- **Decisions taken in this phase:**
+  1. **The first password is typed by the Super Admin** (the server's API takes it): the page says to pass it on privately and that the new admin must change it; the confirmation says it is not shown again. Username and password rules are checked before the request with the server's own rules (a test compares them).
+  2. **A setting's rule is checked before the request** and the Save button stays off until the value fits; the server stays the judge. The settings test compares the website's patterns with the backend's `RULES` (same samples, same answers) and the lists of keys.
+  3. **A rate change says that existing rides keep their rate,** and that the apps read the new value at once.
+  4. **The maintenance start is picked in Jordan time** and sent as UTC; the page refuses less than 24 hours ahead before asking, and shows the notice as users will see it. `BROADCAST_TOO_LATE` from the server is shown in the dialog too.
+  5. **The audit log shows the reason as written by the server,** which holds the old and new values of a setting change (`key: old -> new. reason`); there is no separate old/new field in the API.
+  6. An admin cannot deactivate their own account (no button; the server also refuses with `CANNOT_DEACTIVATE_SELF`), and a deactivated account has no button.
+  7. Settings do not have the "previous value" shown in a table column: the previous value is in the confirmation toast after saving (the server answers it) and in the audit log.
+- **Not checked by hand:** the maintenance banner and the live rate on the emulator (the app's smoke tests and the live test cover the events).
 
 ### A8. Reports
 

@@ -52,6 +52,7 @@ socket.emit("ride:join", { rideId: 4 }, (ack) => {
 | `ride:updated`    | `{ rideId, status, seatsAvailable }`                     | `ride:<id>` and the driver   | A ride changed (started, full, cancelled, ...)                                                                          |
 | `booking:updated` | `{ bookingId, status, paymentStatus }`                   | the passenger and the driver | A booking changed                                                                                                       |
 | `chat:message`    | `{ bookingId, message: { id, senderId, body, sentAt } }` | both people of the booking   | A chat message was sent (phase B21)                                                                                     |
+| `settings:updated` | `{ key }` | every connected user (room `users:all`) | The Super Admin changed a setting (a rate, the commission, the driver minimum or the match radius). The app reloads `GET /settings/public`; do the same after a reconnect and when the app returns to the foreground (F58) |
 
 ## Admin events
 
