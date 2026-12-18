@@ -372,7 +372,7 @@ describe('auditRepo', () => {
 
 describe('settingRepo.update', () => {
   test('changes the value and returns the previous one', () => t(async c => {
-    expect(await settingRepo.update(c, 'rate_per_km_electric', '0.060')).toBe('0.040');
+    expect(await settingRepo.update(c, 'rate_per_km_electric', '0.060')).toBe('0.025');
     expect(await settingRepo.get(c, 'rate_per_km_electric')).toBe('0.060');
     expect(await settingRepo.update(c, 'match_radius_km', 2)).toBe('1'); // numbers are stored as text
     expect(await settingRepo.get(c, 'match_radius_km')).toBe('2');
@@ -399,5 +399,5 @@ describe('settingRepo.update', () => {
 test('nothing above leaked: the seeded database is unchanged after all rollbacks', async () => {
   const [[r]] = await pool.query(`SELECT (SELECT COUNT(*) FROM \`user\`) AS users, (SELECT COUNT(*) FROM \`admin\`) AS admins,
     (SELECT COUNT(*) FROM audit_log) AS audits, (SELECT setting_value FROM setting WHERE setting_key = 'rate_per_km_electric') AS rate`);
-  expect(r).toEqual({ users: 10, admins: 5, audits: 21, rate: '0.040' });
+  expect(r).toEqual({ users: 10, admins: 5, audits: 21, rate: '0.025' });
 });

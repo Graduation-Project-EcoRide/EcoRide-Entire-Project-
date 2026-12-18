@@ -1,4 +1,4 @@
-// Backend phase B22: support requests and SOS, user side (UC-08, UC-25, FR22, FR26, F32). Real server and sockets (the Support admin listens); the clock is the fake one.
+// Backend phase B22: support requests, user side (UC-08, FR22; SOS removed, F57). Real server and sockets (the Support admin listens); the clock is the fake one.
 const http = require('http');
 const { io: connectClient } = require('socket.io-client');
 const request = require('supertest');
@@ -11,14 +11,13 @@ const SUPPORT = 2;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const SEC = 1000, HOUR = 3600 * SEC;
 
-let ctx, server, io, url, dispatch, supportSocket, tickets, sosEvents;
+let ctx, server, io, url, dispatch, supportSocket, tickets;
 const clients = [];
 const api = () => request(ctx.app);
 const as = async id => ({ Authorization: `Bearer ${await ctx.userToken(id)}` });
 const get = async (id, path) => api().get(`/api/v1${path}`).set(await as(id));
 const post = async (id, path, body) => api().post(`/api/v1${path}`).set(await as(id)).send(body);
 const ticket = (id, body) => post(id, '/support/tickets', body);
-const sos = (id, body) => post(id, '/support/sos', body);
 const row = async (table, id) => (await ctx.pool.query(`SELECT * FROM ${table} WHERE id = ?`, [id]))[0][0];
 const sent = () => dispatch.mock.calls.flatMap(([items]) => items);
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -44,7 +43,6 @@ beforeAll(async () => {
   dispatch = jest.spyOn(ctx.deps.notifier, 'dispatch');
   supportSocket = await connect(await ctx.adminToken(SUPPORT));
   tickets = collect(supportSocket, 'admin:ticket');
-  sosEvents = collect(supportSocket, 'admin:sos');
 });
 afterAll(async () => {
   for (const c of clients) c.close();
@@ -165,76 +163,9 @@ describe('sending a request', () => {
   });
 });
 
-describe('SOS', () => {
-  test('Sara on booking 4 (on board) with a location: a high-priority ticket with the location, Support is alerted; again within 120 s is the same ticket', async () => {
-    const first = await sos(SARA, { bookingId: 4, lng: 35.861, lat: 32.003, occurredAt: '2026-12-01T10:00:00.000Z' });
-    expect(first.status).toBe(201);
-    const id = first.body.data.ticketId;
-    const stored = await row('support_ticket', id);
-    expect(stored).toMatchObject({ category: 'sos', priority: 'high', user_id: SARA, booking_id: 4, ride_id: 3, status: 'open' });
-    expect(stored.description).toBe('SOS pressed by passenger Sara Khalil at 2026-12-01T10:00:00.000Z. Booking 4 / ride 3.');
-    const [[loc]] = await ctx.pool.query("SELECT ST_Longitude(location) AS lng, ST_Latitude(location) AS lat FROM support_ticket WHERE id = ?", [id]);
-    expect([Number(loc.lng.toFixed(3)), Number(loc.lat.toFixed(3))]).toEqual([35.861, 32.003]);
-    expect(await waitFor(() => sosEvents.some(e => e.ticketId === id))).toBe(true);
-    expect(sosEvents.find(e => e.ticketId === id)).toEqual({ ticketId: id, userId: SARA, rideId: 3, bookingId: 4, location: { lng: 35.861, lat: 32.003 } });
-
-    ctx.clock.advance(60 * SEC);
-    const again = await sos(SARA, { bookingId: 4 });
-    expect([again.status, again.body.data.ticketId]).toEqual([200, id]);
-    ctx.clock.advance(60 * SEC); // exactly 120 s after the first: still the same emergency
-    expect((await sos(SARA, { bookingId: 4 })).body.data.ticketId).toBe(id);
-    await pause(100);
-    expect(sosEvents.filter(e => e.ticketId === id)).toHaveLength(1); // nobody was alerted twice
-
-    ctx.clock.advance(SEC); // 121 s
-    const fresh = await sos(SARA, { bookingId: 4 });
-    expect(fresh.status).toBe(201);
-    expect(fresh.body.data.ticketId).toBeGreaterThan(id);
-    await checksClean(ctx.pool, expect);
-  });
-
-  test('without a location the ticket still opens (UC-25 4a)', async () => {
-    const res = await sos(KHALED, { bookingId: 5 }); // accepted
-    expect(res.status).toBe(201);
-    const [[loc]] = await ctx.pool.query('SELECT location IS NULL AS none FROM support_ticket WHERE id = ?', [res.body.data.ticketId]);
-    expect(Number(loc.none)).toBe(1);
-    expect(await waitFor(() => sosEvents.some(e => e.ticketId === res.body.data.ticketId))).toBe(true);
-    expect(sosEvents.find(e => e.ticketId === res.body.data.ticketId).location).toBeNull();
-  });
-
-  test('the driver of a ride in progress sends the rideId; the same press twice is one ticket', async () => {
-    const first = await sos(LAYLA, { rideId: 3, lng: 35.9, lat: 32.0 });
-    expect(first.status).toBe(201);
-    expect((await row('support_ticket', first.body.data.ticketId)).description).toMatch(/^SOS pressed by driver .+ at .+\. Booking - \/ ride 3\.$/);
-    expect(await row('support_ticket', first.body.data.ticketId)).toMatchObject({ booking_id: null, ride_id: 3 });
-    const again = await sos(LAYLA, { rideId: 3 });
-    expect([again.status, again.body.data.ticketId]).toEqual([200, first.body.data.ticketId]);
-  });
-
-  test('SOS is only for an accepted or ongoing trip of the user', async () => {
-    for (const [who, body] of [[KHALED, { rideId: 4 }], [SARA, { bookingId: 5 }], [SARA, { bookingId: 1 }], [NOUR, { bookingId: 13 }], [NOUR, { bookingId: 6 }], [LAYLA, { rideId: 4 }], [SARA, { rideId: 3 }], [SARA, { bookingId: 99999 }]]) {
-      const res = await sos(who, body);
-      expect([JSON.stringify(body), res.status, res.body.error.code]).toEqual([JSON.stringify(body), 422, 'SOS_NOT_AVAILABLE']);
-    }
-  });
-
-  test('bad input: both ids, neither, half a location, a location outside Jordan', async () => {
-    for (const body of [{ bookingId: 4, rideId: 3 }, {}, { bookingId: 4, lng: 35.9 }, { bookingId: 4, lat: 32 }, { bookingId: 'x' }, { bookingId: 4, extra: 1 }, { bookingId: 4, occurredAt: 'yesterday' }]) {
-      const res = await sos(SARA, body);
-      expect([JSON.stringify(body), res.status, res.body.error.code]).toEqual([JSON.stringify(body), 422, 'VALIDATION_FAILED']);
-    }
-    expect((await sos(SARA, { bookingId: 4, lng: 10, lat: 10 })).body.error.code).toBe('OUTSIDE_JORDAN');
-    expect((await api().post('/api/v1/support/sos').send({ bookingId: 4 })).status).toBe(401);
-  });
-
-  test('two presses at the same moment: one new ticket and one answer with the same ticket', async () => {
-    ctx.clock.advance(10 * 60 * SEC); // far from the earlier presses
-    const headers = await as(SARA);
-    const [a, b] = await Promise.all([0, 1].map(() => api().post('/api/v1/support/sos').set(headers).send({ bookingId: 4 })));
-    expect([a.status, b.status].sort()).toEqual([200, 201]);
-    expect(a.body.data.ticketId).toBe(b.body.data.ticketId);
-    const [rows] = await ctx.pool.query("SELECT id FROM support_ticket WHERE user_id = ? AND category = 'sos' AND created_at >= ?", [SARA, new Date(ctx.clock.now().getTime() - 5 * SEC)]);
-    expect(rows).toHaveLength(1);
-    await checksClean(ctx.pool, expect);
+describe('the SOS button is gone (F57)', () => {
+  test('there is no SOS route any more and "sos" is not a ticket category', async () => {
+    expect((await post(SARA, '/support/sos', { bookingId: 4 })).status).toBe(404);
+    expect((await ticket(SARA, { category: 'sos', description: 'x' })).status).toBe(422);
   });
 });

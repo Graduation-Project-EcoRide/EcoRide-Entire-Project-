@@ -241,13 +241,11 @@ describe('bookings, wallet and tickets follow the ledger rules', () => {
     expect(Object.fromEntries(rows.map(r => [r.id, r.held_balance]))).toEqual({ 1: '0.00', 2: '0.00', 3: '6.00', 4: '3.00', 5: '1.00', 6: '1.00', 7: '0.00', 8: '0.00', 9: '0.00', 10: '0.00' });
   });
 
-  test('tickets: the merged one points at another ticket, the SOS is high priority with a location, resolved ones have resolver and resolution', async () => {
+  test('tickets: the merged one points at another ticket, one ticket is high priority and escalated, resolved ones have resolver and resolution', async () => {
     const merged = await q("SELECT merged_into_id FROM support_ticket WHERE status = 'merged'");
     expect(merged[0].merged_into_id).not.toBeNull();
-    const sos = await q("SELECT priority, ST_AsText(location, 'axis-order=long-lat') AS loc FROM support_ticket WHERE category = 'sos'");
-    expect(sos).toHaveLength(1);
-    expect(sos[0].priority).toBe('high');
-    expect(sos[0].loc).toMatch(/^POINT\(/);
+    const high = await q("SELECT status FROM support_ticket WHERE priority = 'high'");
+    expect(high).toEqual([{ status: 'escalated' }]);
     expect(await q("SELECT id FROM support_ticket WHERE status = 'resolved' AND (resolved_by IS NULL OR resolution IS NULL)")).toEqual([]);
   });
 

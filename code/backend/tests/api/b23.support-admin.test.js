@@ -113,12 +113,12 @@ afterAll(async () => {
 beforeEach(() => dispatch.mockClear());
 
 describe('the queue', () => {
-  test('SOS first, then the oldest; the 3-day deadline is on cash and no-show disputes; filters narrow it', async () => {
+  test('high priority first, then the oldest; the 3-day deadline is on cash and no-show disputes; filters narrow it', async () => {
     const res = await aget('/admin/support/tickets');
     expect(res.status).toBe(200);
-    expect(res.body.data.map(t => t.id)).toEqual([3, 1, 2, 4]); // 3 is the SOS; 5 is resolved and 6 merged, so not listed
+    expect(res.body.data.map(t => t.id)).toEqual([3, 1, 2, 4]); // 3 is high priority; 5 is resolved and 6 merged, so not listed
     const byId = Object.fromEntries(res.body.data.map(t => [t.id, t]));
-    expect(byId[3]).toMatchObject({ category: 'sos', priority: 'high', status: 'escalated', decideBy: null, user: { id: SARA } });
+    expect(byId[3]).toMatchObject({ category: 'ride_dispute', priority: 'high', status: 'escalated', decideBy: null, user: { id: SARA } });
     expect(byId[2]).toMatchObject({ category: 'cash_dispute', decideBy: '2026-11-19T10:20:00.000Z', bookingId: 14, rideId: 8 });
     expect(byId[1].decideBy).toBeNull();
     expect(res.body.meta).toEqual({ page: 1, pageSize: 20, hasMore: false });
@@ -154,11 +154,10 @@ describe('one ticket with its evidence', () => {
     expect(d.ride).toMatchObject({ id: 8, status: 'completed' });
     expect(d.payments).toEqual([]);
     expect(d.chat).toEqual([]);
-    expect(d).toMatchObject({ evidenceUrl: null, location: null });
+    expect(d).toMatchObject({ evidenceUrl: null });
   });
 
-  test('the SOS ticket shows its location; a ticket about booking 5 shows the chat', async () => {
-    expect((await aget('/admin/support/tickets/3')).body.data.location).toEqual({ lng: 35.861, lat: 32.003 });
+  test('a ticket about booking 5 shows the chat', async () => {
     const made = await upost(KHALED, '/support/tickets', { category: 'ride_dispute', description: 'The driver was late', bookingId: 5 });
     const d = (await aget(`/admin/support/tickets/${made.body.data.id}`)).body.data;
     expect(d.chat.map(m => m.body)).toEqual(['Hi, can you pick me up in front of the Abdali Mall?', 'Sure, I will be there five minutes before departure.', 'Great, thank you!']);

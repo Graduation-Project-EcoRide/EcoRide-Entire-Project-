@@ -2,10 +2,11 @@
 //
 // Each rider rides one segment of the route. The route is split at every point where any rider gets on or off. The cost of each
 // leg (km x rate per km) is shared equally by the riders on board in that leg PLUS the driver. A rider's fare is the sum of their
-// shares, rounded to the nearest 0.05 (halves up) and capped at the most the passenger could be quoted for their planned distance.
+// shares, rounded to the nearest 0.05 (halves up), never below 0.05 (F56), and capped at the most the passenger could be quoted for
+// their planned distance (itself never below 0.05).
 const { roundRatioToStep } = require('../db/money');
 const { fareRange, toMills } = require('./matching');
-const { FARE_ROUNDING_CENTS, DEPOSIT_JOD } = require('../config/rules');
+const { FARE_ROUNDING_CENTS, DEPOSIT_JOD, MIN_FARE_CENTS } = require('../config/rules');
 const { toCents } = require('../db/money');
 
 const centi = km => Math.round(Number(km) * 100); // km -> hundredths of a km, exact for 2-decimal values
@@ -47,7 +48,7 @@ function computeFares({ ratePerKm, seatsTotal, riders }) {
       const onBoard = segs.filter(s => s.from <= a && s.to >= z).length;
       num += (z - a) * mills * (L / (onBoard + 1));
     }
-    const rounded = roundRatioToStep(num, L * 1000, FARE_ROUNDING_CENTS); // 1/100000 JOD -> cents is / 1000
+    const rounded = Math.max(roundRatioToStep(num, L * 1000, FARE_ROUNDING_CENTS), MIN_FARE_CENTS); // 1/100000 JOD -> cents is / 1000
     const cap = fareRange(Number(r.plannedKm), ratePerKm, seatsTotal).max;
     return { bookingId: r.bookingId, fareCents: Math.min(rounded, cap), fallback: segs[i].fallback };
   });

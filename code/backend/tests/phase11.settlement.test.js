@@ -181,9 +181,9 @@ describe('completeRide: payment and commission', () => {
 
   test('the commission is charged once, from the current setting, and not when nobody completed', () => t(async c => {
     await settingRepo.update(c, 'commission_per_ride', '0.12');
-    const { rideId } = await S.rideInProgress(c, [{ plannedKm: 10 }], { rate: '0.100' });
-    expect((await completeRide(c, rideId, 'driver', '10.00', END)).commissionCents).toBe(12);
-    await expect(completeRide(c, rideId, 'driver', '10.00', END)).rejects.toMatchObject({ code: 'NOT_IN_PROGRESS' });
+    const { rideId } = await S.rideInProgress(c, [{ plannedKm: 20 }], { rate: '0.100' }); // a fare of 1.00: 20% is above the setting
+    expect((await completeRide(c, rideId, 'driver', '20.00', END)).commissionCents).toBe(12);
+    await expect(completeRide(c, rideId, 'driver', '20.00', END)).rejects.toMatchObject({ code: 'NOT_IN_PROGRESS' });
     expect(await S.ledger(c, "ride_id = ? AND type = 'commission'", [rideId])).toHaveLength(1);
 
     const empty = await S.newRide(c); // a ride nobody boarded
@@ -382,6 +382,19 @@ describe('cash: confirmations, dispute, Support decision', () => {
   }));
 });
 
+describe('the commission cap (F56)', () => {
+  test('a short ride pays at most 20% of its fares as commission; the driver keeps the rest', () => t(async c => {
+    const p = await S.newUser(c, '3.00');
+    const { rideId } = await S.rideInProgress(c, [{ passenger: p, plannedKm: 6 }], { rate: '0.025' });
+    const before = Number((await money(c, LAYLA)).w);
+    const done = await completeRide(c, rideId, 'driver', '6.00', END);
+    expect(done.fares[0].fareCents).toBe(10); // 6 km x 0.025 / 2 = 7.5 c, a half rounds up to 0.10
+    expect(done.commissionCents).toBe(2); // 20% of 0.10, not the 0.10 setting
+    expect(Number((await money(c, LAYLA)).w)).toBeCloseTo(before + 0.10 - 0.02, 2);
+    await clean(c);
+  }));
+});
+
 describe('concurrency: a ride is completed once', () => {
   test('3 parallel completions of the same ride: exactly 1 succeeds, fares and commission are charged once', async () => {
     const created = { users: [], rideId: null };
@@ -406,7 +419,7 @@ describe('concurrency: a ride is completed once', () => {
       const [[counts]] = await pool.query("SELECT (SELECT COUNT(*) FROM wallet_transaction WHERE booking_id = ? AND type = 'fare') AS fares, (SELECT COUNT(*) FROM wallet_transaction WHERE ride_id = ? AND type = 'commission') AS commissions", [b.insertId, rideId]);
       expect(counts).toEqual({ fares: 2, commissions: 1 });
       const [[u]] = await pool.query('SELECT wallet_balance, held_balance FROM `user` WHERE id = ?', [p]);
-      expect(u).toEqual({ wallet_balance: '4.80', held_balance: '0.00' }); // one fare of 0.20 (10 km x the seeded 0.040 / 2), hold released once
+      expect(u).toEqual({ wallet_balance: '4.85', held_balance: '0.00' }); // one fare of 0.15 (10 km x the starting 0.025 / 2 = 0.125, a half rounds up), hold released once
     } finally {
       // the ledger rows cannot be deleted (append-only); the test database is rebuilt in afterAll
     }

@@ -229,15 +229,18 @@ describe("Y. Places, the map and offering rides", () => {
     expect(isAt.driverHome(t)).toBe(true);
   });
 
-  forLangs("Y4", "the route review shows the road route, distance, time and estimated fare; Continue opens the details", async ({ lang, t }) => {
+  forLangs("Y4", "the route review shows the road route, distance, time, the energy cost and the most one passenger pays; Continue opens the details", async ({ lang, t }) => {
     await atDriverHome(lang, t);
     await planRide(lang, t);
     expect(isAt.rideRoute(t)).toBe(true);
     expect(mockApi.calls("POST /geo/route")).toHaveLength(1);
     expect(mockApi.calls("POST /geo/route")[0]?.body).toEqual({ points: [{ lng: 35.9066, lat: 31.964 }, { lng: 35.873, lat: 32.014 }] });
     expect(hasText(t("8.4 km · 12 min", "8.4 km · 12 دقيقة"))).toBe(true);
-    // 8.44 km at the electric rate of 0.040 JOD per km
-    expect(hasText(/0\.34/)).toBe(true);
+    // 8.44 km at the starting electric rate of 0.025 JOD per km (F56): an energy cost of 0.21, and one passenger riding all of it pays
+    // at most half, 0.1055 -> 0.10
+    expect(hasText(/Energy cost of the route|تكلفة الطاقة للمسار/)).toBe(true);
+    expect(hasText(/0\.21/)).toBe(true);
+    expect(hasText(/0\.10/)).toBe(true);
     expect(mockMaps.drawn().lines).toContain(2);
     await press(rideSteps.continue(t));
     expect(isAt.offerRide(t)).toBe(true);

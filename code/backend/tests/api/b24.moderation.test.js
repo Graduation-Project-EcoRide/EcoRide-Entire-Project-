@@ -103,7 +103,7 @@ describe('finding users', () => {
     expect(omar.flags.map(t => t.id)).toEqual([1]); // the open system_review ticket
     const sara = (await aget('/admin/users/3')).body.data;
     expect(sara.recentBookings.map(b => b.id)).toEqual(expect.arrayContaining([1, 4, 7]));
-    expect(sara.openTickets.map(t => [t.id, t.category])).toEqual([[3, 'sos']]);
+    expect(sara.openTickets.map(t => [t.id, t.category])).toEqual([[3, 'ride_dispute']]);
     expect(sara.flags).toEqual([]);
 
     const missing = await aget('/admin/users/999');

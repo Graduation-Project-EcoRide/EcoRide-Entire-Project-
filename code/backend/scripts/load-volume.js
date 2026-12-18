@@ -17,6 +17,7 @@ const { fromCents } = require('../src/db/money');
 const DEFAULTS = { users: 2000, drivers: 400, rides: 6000, bookings: 15000, seed: 42 };
 const D = 100; // the deposit, in cents
 const COMMISSION = 10; // 0.10 JOD, the seeded commission_per_ride
+const { RIDE_FEE_CAP_PERCENT } = require('../src/config/rules');
 const DAY = 24 * 3600 * 1000, HOUR = 3600 * 1000, MIN = 60 * 1000;
 const AMMAN = { lngMin: 35.80, lngMax: 36.00, latMin: 31.85, latMax: 32.05 };
 const FINANCE = 3, VERIFIER = 4; // the seeded admins
@@ -134,7 +135,7 @@ function generate(opts, base) {
     const km = Math.max(Math.round(routeKm(route) * 100) / 100, 1);
     const stops = chance(0.3) ? route.slice(1, -1).slice(0, int(1, 2)).map((p, i) => ({ seq: i + 1, address: `Stop ${n}-${i + 1}`, lng: Number(p[0].toFixed(6)), lat: Number(p[1].toFixed(6)) })) : [];
     const seats = pickWeighted(rand, [[1, 15], [2, 35], [3, 50]]);
-    const rate = driver.vehicleType === 'electric' ? '0.040' : '0.050';
+    const rate = driver.vehicleType === 'electric' ? '0.025' : '0.050'; // the starting rates (F56)
 
     let status;
     if (departure.getTime() > now.getTime()) status = 'available';
@@ -238,7 +239,9 @@ function generate(opts, base) {
           if (chance(0.4)) { b.rating_p = int(3, 5); }
         }
       }
-      tx({ user_id: ride.driver.id, ride_id: ride.id, type: 'commission', cents: -COMMISSION, created_at: ride.ended });
+      // the commission, capped at 20% of the ride's fares as completeRide does (F56); nothing when that is under a cent
+      const commission = Math.min(COMMISSION, Math.floor((fares.reduce((sum, f) => sum + f.fareCents, 0) * RIDE_FEE_CAP_PERCENT) / 100));
+      if (commission > 0) tx({ user_id: ride.driver.id, ride_id: ride.id, type: 'commission', cents: -commission, created_at: ride.ended });
     }
     for (const b of ride.bookings) {
       if (b.status === 'on_board') { b.km_at_pickup = Math.round(b.f1 * ride.km * 100) / 100; b.arrived_at = new Date(ride.departure.getTime() - 3 * MIN); b.arrived_point = pointAt(ride.route, b.f1); }

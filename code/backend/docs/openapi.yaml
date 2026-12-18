@@ -46,7 +46,7 @@ tags:
   - name: admin-support
     description: The Support admin's queue, tickets, cash disputes and reversals
   - name: support
-    description: Support requests, the no-show dispute and the SOS button
+    description: Support requests and the no-show dispute
   - name: bookings
     description: Booking requests, the passenger's booking lists and payment method
 paths:
@@ -1911,10 +1911,12 @@ paths:
                       ratesPerKm:
                         type: object
                         properties:
-                          electric: { type: string, example: '0.040' }
+                          electric: { type: string, example: '0.025' }
                           hybrid: { type: string, example: '0.050' }
-                      commissionPerRide: { $ref: '#/components/schemas/Money' }
-              example: { data: { depositJod: '1.00', driverMinBalance: '5.00', matchRadiusKm: 1, ratesPerKm: { electric: '0.040', hybrid: '0.050' }, commissionPerRide: '0.10' } }
+                      commissionPerRide:
+                        allOf: [{ $ref: '#/components/schemas/Money' }]
+                        description: 'The most a ride is charged; F56: never more than 20% of the fares the ride earned'
+              example: { data: { depositJod: '1.00', driverMinBalance: '5.00', matchRadiusKm: 1, ratesPerKm: { electric: '0.025', hybrid: '0.050' }, commissionPerRide: '0.10' } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/wallet:
@@ -3041,7 +3043,7 @@ paths:
       description: |
         Rides on one Jordan calendar day (`date`, from today up to 7 days ahead) whose route passes within the match radius of both the pickup and
         the drop-off, in that order, leaving at least 60 minutes from now, with the soonest first. Your own rides are left out. `fareRange` is the
-        estimate for your own part of the route (FR21). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
+        estimate for your own part of the route (FR21; neither end is below 0.05, F56). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
         on the same route within the next 7 days.
 
         F55, the wider search: when nothing matches that day, `nearby` has up to 20 more rides that go your way (the point of the route nearest
@@ -5496,63 +5498,18 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /api/v1/support/sos:
-    post:
-      tags: [support]
-      operationId: triggerSos
-      summary: Press SOS during a trip (UC-25, FR26)
-      description: |
-        A passenger sends the `bookingId` of their accepted or on-board booking; the driver of a ride in progress sends its `rideId` (exactly one of the two).
-        Anything else is 422 SOS_NOT_AVAILABLE. The location is optional: without it the ticket still opens (UC-25 4a); send both `lng` and `lat`, or neither.
-        A high-priority `sos` ticket is created and Support gets `admin:sos` at once. A second press for the same booking or ride within 120 seconds is the same
-        emergency: the first ticket is returned with 200 and nobody is alerted again. The call to 911 is made by the app, not by the server.
-      security: [{ userBearer: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bookingId: { type: integer, minimum: 1 }
-                rideId: { type: integer, minimum: 1 }
-                lng: { type: number }
-                lat: { type: number }
-                occurredAt: { type: string, format: date-time, description: When the button was pressed on the phone }
-            example: { bookingId: 4, lng: 35.861, lat: 32.003 }
-      responses:
-        '200':
-          description: The same emergency was already reported in the last 120 seconds
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SosAnswer' }
-              example:
-                data:
-                  ticketId: 1
-        '201':
-          description: A new SOS ticket
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SosAnswer' }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422':
-          description: VALIDATION_FAILED, OUTSIDE_JORDAN or SOS_NOT_AVAILABLE
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/admin/support/tickets:
     get:
       tags: [admin-support]
       operationId: supportQueue
       summary: The Support queue (UC-20)
       description: |
-        For the Support admin. Tickets that are open, on hold or escalated unless `status` says otherwise; SOS and other high-priority tickets first, then the
+        For the Support admin. Tickets that are open, on hold or escalated unless `status` says otherwise; High-priority tickets first, then the
         oldest. `decideBy` (created + 3 days) is set for cash and no-show disputes, which Support must decide within 3 days.
       security: [{ adminBearer: [] }]
       parameters:
         - { name: status, in: query, required: false, schema: { type: string, enum: [open, on_hold, escalated, resolved, merged] } }
-        - { name: category, in: query, required: false, schema: { type: string, enum: [ride_dispute, payment_issue, cash_dispute, no_show_dispute, account_problem, sos, system_review] } }
+        - { name: category, in: query, required: false, schema: { type: string, enum: [ride_dispute, payment_issue, cash_dispute, no_show_dispute, account_problem, system_review] } }
         - { name: priority, in: query, required: false, schema: { type: string, enum: [normal, high] } }
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/PageSize' }
@@ -5597,7 +5554,7 @@ paths:
       operationId: getSupportTicketDetail
       summary: One ticket with its evidence
       description: |
-        The ticket, the user, the booking (in the driver's view) and the ride it is about, the location of an SOS, the ledger rows of the booking
+        The ticket, the user, the booking (in the driver's view) and the ride it is about, the ledger rows of the booking
         (`payments`), the chat of the booking (empty once the monthly purge deleted it), and `noShowEvidence`: where the driver marked the arrival, the pickup
         point and the distance between them in metres.
       security: [{ adminBearer: [] }]
@@ -6867,7 +6824,7 @@ paths:
       summary: The counters of the admin dashboard (UC-11)
       description: |
         For every admin. How many items wait: drivers with documents to review, pending top-ups (and how many of them are past the 4-hour target), pending
-        withdrawals, open tickets (open, on hold or escalated), and among them the SOS and the cash and no-show disputes. The same numbers are pushed to every
+        withdrawals, open tickets (open, on hold or escalated), and among them the cash and no-show disputes. The same numbers are pushed to every
         admin as the socket event `admin:counts` whenever a queue changes (at most once per second).
       security: [{ adminBearer: [] }]
       responses:
@@ -6881,14 +6838,13 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [pendingVerificationItems, pendingTopups, overdueTopups, pendingWithdrawals, openTickets, openSos, openDisputes]
+                    required: [pendingVerificationItems, pendingTopups, overdueTopups, pendingWithdrawals, openTickets, openDisputes]
                     properties:
                       pendingVerificationItems: { type: integer }
                       pendingTopups: { type: integer }
                       overdueTopups: { type: integer }
                       pendingWithdrawals: { type: integer }
                       openTickets: { type: integer }
-                      openSos: { type: integer }
                       openDisputes: { type: integer }
               example:
                 data:
@@ -6897,7 +6853,6 @@ paths:
                   overdueTopups: 1
                   pendingWithdrawals: 1
                   openTickets: 1
-                  openSos: 1
                   openDisputes: 1
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -7168,20 +7123,11 @@ components:
       required: [id, category, priority, status, createdAt, resolution]
       properties:
         id: { type: integer, description: The reference number }
-        category: { type: string, enum: [ride_dispute, payment_issue, cash_dispute, no_show_dispute, account_problem, sos, system_review] }
+        category: { type: string, enum: [ride_dispute, payment_issue, cash_dispute, no_show_dispute, account_problem, system_review] }
         priority: { type: string, enum: [normal, high] }
         status: { type: string, enum: [open, on_hold, escalated, resolved, merged] }
         createdAt: { type: string, format: date-time }
         resolution: { type: [string, 'null'] }
-    SosAnswer:
-      type: object
-      required: [data]
-      properties:
-        data:
-          type: object
-          required: [ticketId]
-          properties:
-            ticketId: { type: integer }
     ReasonBody:
       type: object
       required: [reason]
@@ -7597,7 +7543,6 @@ components:
         - MESSAGE_TOO_LONG
         - NO_SHOW_DISPUTE_WINDOW_CLOSED
         - BOOKING_REQUIRED
-        - SOS_NOT_AVAILABLE
         - RIDE_AFTER_REVERIFICATION
         - SEATS_BELOW_ACCEPTED
         - SEATS_CAN_ONLY_INCREASE

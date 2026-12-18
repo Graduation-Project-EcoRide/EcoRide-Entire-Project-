@@ -6,6 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 EcoRide is an eco-friendly ride-sharing platform (electric/hybrid vehicles, Jordan), a university graduation project. The database layer is finished ([documentation/database-roadmap.md](documentation/database-roadmap.md): every owner decision in Part B, the rules in Part C). The backend is built except phase B27 (see Backend status below): backend work follows [documentation/backend-roadmap.md](documentation/backend-roadmap.md) one phase at a time (progress table at the top), and the owner decisions for the backend are in [documentation/backend-fixes.md](documentation/backend-fixes.md). Read both roadmaps' rules before doing any database or backend work.
 
+- **Admin website (started 2026-12-17):** built in `code/admin` (React + Vite) by following [documentation/admin-roadmap.md](documentation/admin-roadmap.md) one phase at a time (progress table at the top; its rules in Part A and decisions in Part B). It is a client of the existing admin API; the only planned backend and mobile change is the live settings broadcast (gap G1, phase A7). Read the roadmap before any admin website work.
 - **Source of truth for requirements:** `documentation/EcoRide x4.docx` (FR/NFR/UC numbers in the roadmaps refer to it; use its text, not its outdated pictures). Do not edit it without the owner's approval. The `~$...docx` files are Word lock files, not content.
 - **Source of truth for the database design:** `code/DataBase/Schema diagram.md` (Mermaid ERD, 12 tables: user, otp_code, driver_profile, driver_document, ride, booking, message, wallet_transaction, support_ticket, admin, audit_log, setting) and `code/DataBase/schema.sql`. Class diagram: `documentation/classDiagram.md`.
 - **Phase workflow:** finish one roadmap phase, run its tests, report what was done and the results, then stop and ask the owner before the next phase. Never start the next phase on your own.
@@ -35,7 +36,7 @@ EcoRide is an eco-friendly ride-sharing platform (electric/hybrid vehicles, Jord
 - `npm run db:reset -- <ecoride|ecoride_test> [--seed] [--confirm-drop]`: rebuild a database from `schema.sql` (and `seed.sql`). `ecoride` is refused without `--confirm-drop`.
 - `npm run db:checks -- [ecoride|ecoride_test]`: run the consistency queries in `checks.sql` (default `ecoride_test`). Exits 1 if any check fails.
 - `npm test`: Jest, one process, rebuilds `ecoride_test` first once the SQL files exist.
-- `npm run test:e2e`: only the 12 end-to-end flows.
+- `npm run test:e2e`: only the 11 end-to-end flows (the SOS flow was removed, F57).
 - `npm run test:coverage`: Jest with coverage. Fails below 60% lines overall or in `src/services` (NFR05).
 - `npm start` / `npm run dev`: the server (port 3000). `npm run lint`. `npm run smoke:maps` (OSRM/Nominatim Docker containers must run) and `npm run smoke:fcm`. `npm run load:setup` then k6 `load/search-booking.js` (see `load/RESULTS.md`).
 - `npm run db:volume` / `npm run db:timing`: load the document-scale volume data into `ecoride_test` (2,000 users, 6,000 rides, 15,000 bookings; refuses any other database) and time the hot queries (p95 against 300 ms). Rebuild `ecoride_test --seed` afterwards.

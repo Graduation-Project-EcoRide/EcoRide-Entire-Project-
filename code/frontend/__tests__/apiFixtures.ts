@@ -106,7 +106,7 @@ export function driverProfile(overrides: Partial<DriverProfile> = {}): DriverPro
 
 /** The public settings (GET /settings/public). */
 export function publicSettings() {
-  return { depositJod: "1.00", driverMinBalance: "5.00", matchRadiusKm: 1, ratesPerKm: { electric: "0.040", hybrid: "0.050" }, commissionPerRide: "0.10" };
+  return { depositJod: "1.00", driverMinBalance: "5.00", matchRadiusKm: 1, ratesPerKm: { electric: "0.025", hybrid: "0.050" }, commissionPerRide: "0.10" };
 }
 
 type Place = components["schemas"]["Place"];

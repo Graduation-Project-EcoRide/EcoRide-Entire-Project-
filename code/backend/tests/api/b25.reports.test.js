@@ -169,11 +169,11 @@ describe('completed rides, carbon and active users (every admin)', () => {
 });
 
 describe('the dashboard counters', () => {
-  test('the seed: 2 drivers to verify, 1 top-up (past the target), 1 withdrawal, 4 open tickets of which 1 SOS and 1 dispute; every admin may read it', async () => {
+  test('the seed: 2 drivers to verify, 1 top-up (past the target), 1 withdrawal, 4 open tickets of which 1 dispute; every admin may read it', async () => {
     for (const admin of [SUPER, SUPPORT, FINANCE, VERIFICATION]) {
       const res = await aget('/admin/dashboard/counts', admin);
       expect([admin, res.status]).toEqual([admin, 200]);
-      expect(res.body.data).toEqual({ pendingVerificationItems: 2, pendingTopups: 1, overdueTopups: 1, pendingWithdrawals: 1, openTickets: 4, openSos: 1, openDisputes: 1 });
+      expect(res.body.data).toEqual({ pendingVerificationItems: 2, pendingTopups: 1, overdueTopups: 1, pendingWithdrawals: 1, openTickets: 4, openDisputes: 1 });
     }
     expect((await api().get('/api/v1/admin/dashboard/counts')).status).toBe(401);
     expect((await api().get('/api/v1/admin/dashboard/counts').set({ Authorization: `Bearer ${await ctx.userToken(SARA)}` })).status).toBe(401);
@@ -194,18 +194,18 @@ describe('the dashboard counters', () => {
     } finally { ctx.clock.set(start); }
   });
 
-  test('the counters follow the data: a new ticket, an SOS and a dispute are counted; resolved and merged ones are not', async () => {
+  test('the counters follow the data: a new ticket and the disputes are counted; resolved and merged ones are not', async () => {
     const before = (await aget('/admin/dashboard/counts')).body.data;
     const ids = [];
-    for (const [category, priority] of [['ride_dispute', 'normal'], ['sos', 'high'], ['cash_dispute', 'normal'], ['no_show_dispute', 'normal']]) {
+    for (const [category, priority] of [['ride_dispute', 'normal'], ['payment_issue', 'high'], ['cash_dispute', 'normal'], ['no_show_dispute', 'normal']]) {
       const [r] = await ctx.pool.query('INSERT INTO support_ticket (user_id, category, priority, description, status) VALUES (3, ?, ?, ?, ?)', [category, priority, 'x', 'open']);
       ids.push(r.insertId);
     }
-    expect((await aget('/admin/dashboard/counts')).body.data).toMatchObject({ openTickets: before.openTickets + 4, openSos: before.openSos + 1, openDisputes: before.openDisputes + 2 });
+    expect((await aget('/admin/dashboard/counts')).body.data).toMatchObject({ openTickets: before.openTickets + 4, openDisputes: before.openDisputes + 2 });
     await ctx.pool.query("UPDATE support_ticket SET status = 'on_hold' WHERE id = ?", [ids[2]]);
     await ctx.pool.query("UPDATE support_ticket SET status = 'resolved', resolved_by = 2, resolution = 'ok' WHERE id = ?", [ids[1]]);
     await ctx.pool.query("UPDATE support_ticket SET status = 'merged', merged_into_id = ? WHERE id = ?", [ids[0], ids[3]]);
-    expect((await aget('/admin/dashboard/counts')).body.data).toMatchObject({ openTickets: before.openTickets + 2, openSos: before.openSos, openDisputes: before.openDisputes + 1 }); // on_hold still counts
+    expect((await aget('/admin/dashboard/counts')).body.data).toMatchObject({ openTickets: before.openTickets + 2, openDisputes: before.openDisputes + 1 }); // on_hold still counts
     await ctx.pool.query('DELETE FROM support_ticket WHERE id IN (?)', [ids.filter((_, i) => i !== 0 && i !== 3)]); // the merged one points at ids[0]: remove it first
     await ctx.pool.query('DELETE FROM support_ticket WHERE id = ?', [ids[3]]);
     await ctx.pool.query('DELETE FROM support_ticket WHERE id = ?', [ids[0]]);

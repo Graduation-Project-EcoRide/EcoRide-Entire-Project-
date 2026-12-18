@@ -206,7 +206,7 @@ describe('creating a ride: the result', () => {
     expect(res.status).toBe(201);
     const metres = fakeMetres(A, B);
     expect(res.body.data).toMatchObject({
-      status: 'available', ratePerKm: '0.040', vehicleType: 'electric', seatsTotal: 3, seatsAvailable: 3, stops: [], actualKm: null,
+      status: 'available', ratePerKm: '0.025', vehicleType: 'electric', seatsTotal: 3, seatsAvailable: 3, stops: [], actualKm: null,
       counts: { pending: 0, accepted: 0, onBoard: 0 }, startedAt: null, endedAt: null, cancelledBy: null, cancelReason: null,
       start: { address: 'Start', lng: 35.85, lat: 31.95 }, end: { address: 'End', lng: 35.95, lat: 31.95 },
       estDurationMin: Math.ceil(metres / 11 / 60), route: [[35.85, 31.95], [35.95, 31.95]],
@@ -214,7 +214,7 @@ describe('creating a ride: the result', () => {
     expect(res.body.data.distanceKm).toBeCloseTo(turf.distance([35.85, 31.95], [35.95, 31.95], { units: 'kilometers' }), 1);
     expect(res.body.data.estArrivalAt).toBe(new Date(at(3 * HOUR).getTime() + res.body.data.estDurationMin * 60000).toISOString());
     const row = await rideRow(res.body.data.id);
-    expect([row.driver_id, row.status, row.rate_per_km, row.vehicle_type, row.seats_available]).toEqual([LAYLA, 'available', '0.040', 'electric', 3]);
+    expect([row.driver_id, row.status, row.rate_per_km, row.vehicle_type, row.seats_available]).toEqual([LAYLA, 'available', '0.025', 'electric', 3]);
 
     expect((await create(LAYLA, { departureAt: iso(6 * HOUR), seats: 2 })).status).toBe(201); // R3, R4 + two new = 4 active
     const fifth = await create(LAYLA, { departureAt: iso(9 * HOUR) });

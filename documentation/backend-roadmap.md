@@ -1705,6 +1705,8 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
 
 ### Phase B22: Support requests and SOS (user side)
 
+> **2026-12-18 (F57): the SOS part of this phase was removed** (route, service, `admin:sos`, `openSos`, `SOS_NOT_AVAILABLE`, `SOS_DEDUP_SEC`, the `sos` category and the ticket location). What follows is the history of what was built.
+
 **Goal.** UC-08 Submit Support Requests (including the no-show dispute within 48 h, FR22) and UC-25 Trigger SOS (FR26, F32).
 
 **Prerequisites.** B21.

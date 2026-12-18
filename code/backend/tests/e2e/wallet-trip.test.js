@@ -100,13 +100,16 @@ test('the driver ends the ride: the last passenger is charged for the whole dist
   expect(end.body.data.ride).toMatchObject({ status: 'completed' });
   expect(end.body.data.actualKm).toBeCloseTo(3, 1);
   expect(end.body.data.fares.map(f => [f.bookingId, f.paid, f.fallback])).toEqual([[b2.id, true, false]]);
-  expect(end.body.data.commission).toBe('0.10');
   fares.p2 = Number(end.body.data.fares[0].fare);
-  expect(fares.p2).toBeGreaterThanOrEqual(fares.p1); // 3 km against 2 km, partly shared; at 0.04 JOD per km both round to the nearest 0.05
+  expect(fares.p2).toBeGreaterThanOrEqual(fares.p1); // 3 km against 2 km, partly shared; at 0.025 JOD per km both are the 0.05 minimum
+  // F56: the commission is the 0.10 setting, at most 20% of what the ride earned: here 20% of the two small fares
+  fares.commission = Math.min(0.10, Math.floor(Math.round((fares.p1 + fares.p2) * 100) * 0.2) / 100);
+  expect(Number(end.body.data.commission)).toBeCloseTo(fares.commission, 2);
+  expect(fares.commission).toBeLessThan(0.10);
 
   expect(Number((await wallet(s, p2)).balance)).toBeCloseTo(10 - fares.p2, 2);
-  expect(Number((await wallet(s, driver)).balance)).toBeCloseTo(driverBefore + fares.p2 - 0.10, 2);
-  expect(Number((await wallet(s, driver)).balance)).toBeCloseTo(10 + fares.p1 + fares.p2 - 0.10, 2); // everything the passengers paid, less the commission
+  expect(Number((await wallet(s, driver)).balance)).toBeCloseTo(driverBefore + fares.p2 - fares.commission, 2);
+  expect(Number((await wallet(s, driver)).balance)).toBeCloseTo(10 + fares.p1 + fares.p2 - fares.commission, 2); // everything the passengers paid, less the commission
   expect(s.sentOf('RATE_TRIP', p1.id)).toHaveLength(1);
   expect(s.sentOf('RATE_TRIP', p2.id)).toHaveLength(1);
   expect(s.deps.tracker.kmFor(ride.id)).toBeNull(); // the live state is gone
@@ -143,7 +146,7 @@ test('the revenue, completed-rides and carbon reports include the ride', async (
   const finance = await adminLogin(s, 'finance');
   const range = `from=${startDate}&to=${ammanToday(s.clock.now())}`;
   const revenue = await s.get(finance, `/admin/reports/revenue?${range}`);
-  expect(revenue.body.data).toMatchObject({ revenue: '0.10', gross: '0.10', ridesCharged: 1, noData: false });
+  expect(revenue.body.data).toMatchObject({ revenue: fares.commission.toFixed(2), gross: fares.commission.toFixed(2), ridesCharged: 1, noData: false });
   const rides = await s.get(finance, `/admin/reports/completed-rides?${range}`);
   expect(rides.body.data).toMatchObject({ total: 1, byVehicleType: { electric: 1, hybrid: 0 } });
   const carbon = await s.get(await adminLogin(s, 'support'), `/admin/reports/carbon?${range}`);

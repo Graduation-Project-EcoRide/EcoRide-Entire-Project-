@@ -16,6 +16,10 @@ module.exports = Object.freeze({
   // money (strings: DECIMAL values are handled as strings and integer cents)
   DEPOSIT_JOD: '1.00', // fixed, not a setting (owner decision O1)
   FARE_ROUNDING_CENTS: 5,
+  // F56: a fare is never below 0.05 JOD (one rounding step), so a short trip is never free; the range shown at booking follows it
+  MIN_FARE_CENTS: 5,
+  // F56: the commission is the commission_per_ride setting, but never more than this share (percent) of the fares the ride earned
+  RIDE_FEE_CAP_PERCENT: 20,
   LATE_COMPENSATION: '1.00',
 
   // departure and expiry
@@ -35,7 +39,6 @@ module.exports = Object.freeze({
   GPS_GAP_MIN: 5,
   GPS_MIN_INTERVAL_SEC: 4, // a fix sooner than this after the last one is ignored (F4)
   GPS_MAX_ACCURACY_M: 50, // a fix less accurate than this is ignored (F4)
-  SOS_DEDUP_SEC: 120, // a second SOS for the same booking or ride within this time is the same emergency (F32)
   GPS_MAX_SPEED_KMH: 200, // a fix that would mean driving faster than this since the last counted point is a GPS glitch (review after B26)
   GPS_MIN_MOVE_KM: 0.01, // a move shorter than this is GPS noise (F44)
 

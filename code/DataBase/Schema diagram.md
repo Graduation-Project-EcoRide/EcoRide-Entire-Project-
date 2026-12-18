@@ -142,7 +142,6 @@ erDiagram
 		ENUM priority  ""  
 		TEXT description  ""  
 		VARCHAR(255) evidence_path  ""  
-		POINT location  ""  
 		ENUM status  ""  
 		INT merged_into_id  ""  
 		INT resolved_by  ""  

@@ -1,0 +1,291 @@
+# EcoRide admin website: roadmap
+
+The plan for the admin web dashboard (FR04, UC-ER-14 to UC-ER-20, the "Admin Web Dashboard" scope item of `EcoRide x4.docx`). It is written for the coding agent that builds it, one phase at a time, and for the owner who approves each phase.
+
+The backend for it is already built and tested (backend phases B3, B8 to B13, B22 to B26): about 50 admin endpoints, four strict roles, the audit log, the admin socket events and the reports. **This website is a client of that API.** Almost all of the work is the screens, their states and their tests. The backend changes it needs are few, and they are listed in Part D.
+
+## Progress
+
+| Phase | What | Status |
+|---|---|---|
+| A1 | Project foundation | **done 2026-12-17, waiting for the owner's approval** |
+| A2 | Sign-in, session and roles | **done 2026-12-18, waiting for the owner's approval** |
+| A3 | The live layer and the home page | **done 2026-12-18, waiting for the owner's approval** |
+| A4 | Verification | not started |
+| A5 | Finance | not started |
+| A6 | Support and moderation | not started |
+| A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | not started |
+| A8 | Reports | not started |
+| A9 | The admin and the phone together (cross-app checks) | not started |
+| A10 | Hardening, accessibility and deployment | not started |
+
+Update this table at the end of each phase.
+
+---
+
+## Part A. Rules for this work
+
+These rules exist so that every phase gives accurate, high-quality results. Read them before each phase.
+
+### A-1. How a phase is run
+
+1. **One phase at a time.** Read the phase, do only its steps, run its checks, then report and **stop**. Ask the owner before starting the next phase. Never start the next phase on your own (the project's phase workflow in `CLAUDE.md`).
+2. **Read before you write.** Before building a screen, read its endpoints in `code/backend/docs/openapi.yaml` and the controller and service behind them in `code/backend/src`. The backend is the source of truth for every rule, field, error code and role. Never guess a field name or a rule from memory.
+3. **Anything not in the phase needs the owner's yes:** a new library beyond Part C, a backend change, a change to a decision in Part B or in `documentation/backend-fixes.md`. Put it in the report under **"Outside the plan"** with the reason, and wait.
+4. **The report at the end of a phase:** what was built (files), the checks and their results (with the numbers), the screens checked in the browser, what was not done and why, the decisions taken (each with its reason), and "Outside the plan". Write it so the owner can approve it without reading the code.
+5. **No commits without the owner's yes.** Never print or commit `.env`, tokens or passwords. The seed admin password (`Test@1234`) is test data for `ecoride_test` only.
+6. **Only the test database.** Every manual check and every test uses `ecoride_test`: `DB_NAME=ecoride_test SCHEDULER_ENABLED=false npm run dev` in `code/backend`. Never point the website at the real `ecoride` database during development.
+
+### A-2. Correctness
+
+1. **Types come from the backend, never by hand.** `npm run api:sync` generates `src/api/generated/schema.d.ts` from `../backend/docs/openapi.yaml` (as the mobile app does), and `npm run api:check` fails when it is behind. Every request goes through the typed client, so a wrong path, field or body is a compile error.
+2. **The server decides.** The backend enforces every role (F40, F23) and every rule (amounts, reasons, state changes). The website hides what a role cannot use, but it never relies on that for security, and it always shows the server's refusal (`{ error: { code, message, details } }`) in plain words. Every error code the admin endpoints can return has a text in one table (`src/api/errors.ts`), with a test that fails when the backend adds a code without a text (the mobile app's S12 test is the model).
+3. **Money is a string.** The backend sends money as strings with 2 decimals (`"0.10"`) and rates with 3 (`"0.025"`). Show them as they are with "JOD". Never parse money into floats or do arithmetic on it in the browser. Amounts typed by an admin are sent as strings and validated by the server.
+4. **Time is Jordan time.** The backend sends UTC ISO times. Show every date and time in `Asia/Amman` with `Intl.DateTimeFormat`, never in the browser's own zone. Report ranges are Jordan calendar dates (`YYYY-MM-DD`), as the reports endpoints expect.
+5. **One source of server state.** Server data lives in TanStack Query only, never copied into component state or a global store. Each feature defines its query keys in one place (`queryKeys.ts`). A mutation invalidates exactly the keys it changes.
+6. **Every screen has four states:** loading, empty, error (with Retry) and data. A list says what it shows and how many. Nothing is left blank or shows `undefined`.
+7. **Reason codes come from the backend.** Where an endpoint takes a `reasonCode` (an enum in `src/config/reasonCodes.js`), offer exactly that list with readable labels, never a free-text substitute.
+8. **Every admin action that changes something is explicit.** Approve, reject, suspend, ban, reverse, refund, force-cancel, deactivate, change a setting and broadcast each use a confirmation dialog that names what will change and for whom. A reason field is required when the backend requires one, and the button stays disabled until it is valid. The button shows progress and cannot be pressed twice. After success: a toast, the queue updates, and the audit log has the row (the backend writes it).
+9. **Files are fetched with the token, never through the URL.** CliQ proofs, driver documents and ticket evidence are protected endpoints. Fetch them with the `Authorization` header, show them from an object URL (image or PDF), and revoke the URL when the viewer closes. Never put a token in a query string or log it. Each role sees only its own files (F23): Finance the CliQ proofs, Verification the driver documents, Support the ticket evidence.
+
+### A-3. Quality
+
+1. **TypeScript strict** (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`), ESLint with no warnings, no `any`, no `console` in `src`.
+2. **Feature folders:** `src/features/<feature>/` holds that feature's pages, components, hooks and query keys. Shared building blocks go in `src/components/`. A file stays small and does one thing.
+3. **Accessible by default (WCAG 2.2 AA):** every control has a visible label, everything works with the keyboard, focus is visible and returns to the right place when a dialog closes, colour is never the only signal (a status has text too), and text contrast is at least 4.5:1. Tables use real table markup with headers. Icon-only buttons have an `aria-label`. An automated axe check runs in the component tests.
+4. **Consistent look:** one theme in `src/theme.ts` with the EcoRide colours (teal `#004F45` and green `#006E21` from the mobile app). No colour literals outside the theme. The layout works from 1024 px wide upwards; phones are not a target.
+5. **Tests with every phase.** Component tests (Vitest, Testing Library, MSW for the API) cover each screen's four states, the role guard and every action, including the refusal texts. End-to-end tests (Playwright) drive the real website against the real backend on `ecoride_test` for the phase's main flows. Tests use what the user sees (roles, labels and text), never component internals.
+6. **The definition of done for every phase:** `npm run typecheck`, `npm run lint`, `npm test` and `npm run test:e2e` all pass. `npm run api:check` passes. The phase's screens were opened in a real browser with the seed admins, at 1280 px and 1024 px wide. The README and this roadmap's progress table are updated.
+
+### A-4. Security
+
+1. **The admin token:** kept in memory and in `sessionStorage`. It survives a page refresh, it is gone when the tab closes, it is never in `localStorage`, a cookie the website sets, or a URL. When it expires (8 hours, F20) or the server answers 401, the website clears it, closes the socket and returns to the sign-in page with a message. "Log out everywhere" (F39) is in the account menu.
+2. **XSS defence**, because a stolen admin token is the biggest risk: no `dangerouslySetInnerHTML`, no third-party scripts or fonts from other sites, and in production a strict Content Security Policy (`default-src 'self'`, `connect-src` to the API and its socket origin only, `img-src 'self' blob: data:`, `frame-ancestors 'none'`). User-written text (ticket descriptions, names, reviews) is always shown as text.
+3. **No secrets in the bundle.** Only `VITE_API_BASE_URL` is configured, and it is not secret. Never add a key to a `VITE_` variable.
+4. **The sign-in page** shows the server's lockout and rate-limit answers (429 `RATE_LIMITED`, F21) as they are, and never says whether the username or the password was wrong.
+
+---
+
+## Part B. Decisions (taken; change only with the owner's yes)
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| AD1 | Where the code lives | `code/admin`, a separate Vite app inside the project (beside `code/backend` and `code/frontend`). It uses `../backend/docs/openapi.yaml` for its types. | The scripts expect that layout, as the mobile app's do. One repository (EcoRide-Entire-Project) holds everything. |
+| AD2 | Stack | React 19 + TypeScript + Vite (the document names React and Vite), React Router for pages, TanStack Query v5 for server state, `openapi-fetch` + `openapi-typescript` for the typed client, Mantine (components, forms, dates, notifications, charts) for the UI, React Hook Form + Zod for forms, `socket.io-client` for the live events. Tests: Vitest, Testing Library, MSW, axe, Playwright. | Mature and well documented, accessible components, and one typed contract with the backend. Mantine gives tables, dialogs, date pickers and charts without building them. |
+| AD3 | Versions | The latest stable release of each library at install time (check with `npm view <pkg> version`), pinned with `--save-exact`, as the backend does (F18). | Reproducible builds. |
+| AD4 | Language | English only, but every visible text goes through one messages file (`src/i18n/en.ts`), so that Arabic can be added later without touching the screens. | The document requires Arabic for the mobile app, not for the internal dashboard. Keeping the texts in one place keeps the door open. |
+| AD5 | Token storage | Memory + `sessionStorage`, with the CSP and the other A-4 defences. An HttpOnly-cookie sign-in (a backend change) is a possible later hardening step, not part of this plan. | The backend uses bearer tokens for admins, and the socket uses the same token. Cookies would need CSRF protection and a backend change. The 8-hour expiry and server-side revocation (`token_version`) limit the damage of a leaked token. |
+| AD6 | SOS | No SOS screen. The SOS button was removed from the mobile app (2026-12-17), so no new SOS alerts arrive. The backend removed SOS completely on 2026-12-18 (F57), so there is no `openSos` count and no `admin:sos` event any more. | Nothing in the app can raise one any more. |
+| AD7 | Real-time model | Socket events never carry the data a screen shows: they **invalidate** TanStack Query keys, and the screen fetches the fresh state. After a reconnect, everything shown is fetched again (events missed while disconnected are not replayed). | Simple and always correct; the backend's own rule is "load the latest state". |
+| AD8 | Roles in the website | Each role sees only its modules (FR04, F40): Super Admin: Admins, Settings, Broadcasts, Audit log, Reports. Support: Tickets, Users, Rides, Reports. Finance: Top-ups, Withdrawals, Transactions, Reports (Revenue included). Verification: Driver queue, Reports. Revenue is shown to Finance and Super Admin only. | The backend's role guards, mirrored in the menu and the page guards. |
+
+---
+
+## Part C. The connection between the website and the mobile app
+
+The website and the mobile app never talk to each other directly. They meet in the backend: the website calls the admin API, the backend changes the data in one transaction with its audit row, and then it tells the user's phone with a **notification** (a Socket.io `notification` event when the app is open, and an FCM push), plus `booking:updated` or `ride:updated` where a booking or ride changed. The app reloads the affected screen when that event arrives.
+
+So, to make sure every admin action shows on the mobile app, each one is listed here with what the phone receives and where it appears. Phase A9 verifies every row on a real stack.
+
+| Admin action (website) | Endpoint | What the phone receives | Where it shows in the app |
+|---|---|---|---|
+| Approve or reject a driver application | `POST /admin/verification/items/{driverId}/approve` or `reject` | `DRIVER_APPROVED` or `DRIVER_REJECTED` (with the reason) | The notification opens Become a driver; the status shows approved (Switch role works) or rejected with the reason |
+| Approve or reject renewed documents or a vehicle change | the same endpoints (the item's kind) | `RENEWAL_*`, `VEHICLE_CHANGE_*` | The driver profile status |
+| Approve or reject a top-up | `POST /admin/finance/topups/{id}/approve` or `reject` | `TOPUP_APPROVED` (amount) or `TOPUP_REJECTED` (reason); approval also pays unpaid wallet fares (`FARE_PAID`, `DEBT_RECOVERED`) | Wallet balance and history; the booking's payment status |
+| Complete, reject or fail a withdrawal | `POST /admin/finance/withdrawals/{id}/complete`, `reject` or `transfer-failed` | `WITHDRAWAL_COMPLETED` or `WITHDRAWAL_REJECTED` | Wallet |
+| Reverse a ledger entry | `POST /admin/finance/transactions/{id}/reverse` | the wallet changes (the balance is read again when the app opens the wallet) | Wallet history shows the reversal row |
+| Suspend, ban or reinstate a user | `POST /admin/users/{id}/suspend`, `ban` or `reinstate` | `ACCOUNT_SUSPENDED` or `ACCOUNT_BANNED`; the sessions end at once (F49), so the app signs out with a message. Their passengers get `RIDE_CANCELLED_DRIVER_SUSPENDED` or drivers `BOOKING_CANCELLED_BY_SYSTEM`. `ACCOUNT_REINSTATED` | The sign-in screen with the reason; the other users' bookings and rides |
+| Force-cancel a ride | `POST /admin/rides/{id}/force-cancel` | `RIDE_CANCELLED_BY_SUPPORT` + `ride:updated` (deposits refunded) | Home, Booking and My ride show it cancelled |
+| Change a ticket's status, merge or resolve it | `POST /admin/support/tickets/{id}/status`, `merge`, `resolve` | `TICKET_UPDATED` or `TICKET_RESOLVED` (with the resolution) | The support request screen updates while open |
+| Decide a cash dispute, reverse a no-show or compensation, refund a fare | `POST /admin/support/bookings/{id}/...` | `BOOKING_DEFAULTED`, `NO_SHOW_REVERSED`, `FARE_REFUNDED` + `booking:updated` | Booking and wallet |
+| Send a maintenance broadcast | `POST /admin/broadcasts` | `MAINTENANCE` to every user (at least 24 hours ahead) | The maintenance banner on both homes |
+| **Change a setting** (rates, commission, driver minimum, match radius) | `PUT /admin/settings/{key}` | **Nothing today: gap G1** | The app reads the settings once after sign-in, so the change appears only after the next sign-in. **Phase A7 closes this gap** (Part D). |
+| Create or deactivate an admin; change own password | `/admin/admins`, `/admin/me/password` | not a mobile matter (a deactivated admin's own sessions end) | – |
+
+**The other direction (phone to website)** is already built: the backend sends the admin events `admin:verification_item`, `admin:topup_submitted`, `admin:withdrawal_requested`, `admin:ticket`, `admin:flag` and `admin:counts` to the rooms of the roles that handle them (`docs/socket-events.md`, "Admin events"). The website turns them into queue badges, a toast and refreshed lists (phase A3), so a top-up a passenger submits on the phone appears in the Finance queue within a second.
+
+---
+
+## Part D. Backend and mobile changes this plan needs
+
+Only these. Each one is part of the phase named, and needs the owner's yes before it is built, because it changes the backend or the app.
+
+1. **G1, the live settings (phase A7, backend decision F57 when approved).** After `PUT /admin/settings/{key}` succeeds, the backend emits `settings:updated` `{ key }` to every signed-in user (a broadcast to all user sockets). The mobile app's `SettingsProvider` reloads `GET /settings/public` on that event, after a socket reconnect, and when the app returns to the foreground, so new rates, the driver minimum and the match radius show without signing in again. Add the event to `docs/socket-events.md`, a backend test and a mobile live test.
+2. **The admin website's origin in CORS.** Development already allows `http://localhost:5173` (`CORS_ORIGINS`). Phase A10 adds the production origin to the deployment notes. This is a configuration change, not code.
+
+Anything else found missing on the backend during a phase (a field, a filter, a sort) goes to the owner under "Outside the plan", with the screen that needs it, before it is built.
+
+---
+
+## Part E. The phases
+
+Each phase lists its goal, the steps, the checks and what "done" means. Every phase also meets the definition of done in A-3.6.
+
+### A1. Project foundation
+
+**Goal:** an empty, correctly configured website that later phases only add to.
+
+1. Create `code/admin` with Vite (React + TypeScript template). Add the libraries of AD2 at their latest stable versions, pinned exactly (AD3). Write `package.json` scripts: `dev` (port 5173), `build`, `preview`, `typecheck`, `lint`, `test`, `test:e2e`, `api:sync`, `api:check`.
+2. Strict `tsconfig` (A-3.1), ESLint (TypeScript, React hooks, jsx-a11y, no `console`), Prettier or the project's style, `.editorconfig`, and a `.gitignore` covering `node_modules`, `dist`, `.env*` and the test reports.
+3. `src/api/`: `api:sync` (a small script modelled on `code/frontend/scripts/api-sync.cjs`) generates `generated/schema.d.ts`. `client.ts` creates the `openapi-fetch` client with `VITE_API_BASE_URL` + `/api/v1`, adds the token header, turns the error envelope into an `ApiError { status, code, message, details }`, and turns network failures into `NETWORK_ERROR`.
+4. `src/theme.ts` (Mantine theme with the EcoRide colours), `src/i18n/en.ts`, `src/lib/format.ts` (money as given + "JOD", Jordan date and time, dates for the reports), with unit tests.
+5. The app shell: the layout with a side navigation, a header with the admin's name and role and the account menu, and a content area. The router has placeholder pages, a "not found" page and a "no access" page.
+6. Test setup: Vitest + Testing Library + MSW (a typed mock of the admin API, built from the generated types) + an axe helper. Playwright config that starts the backend on `ecoride_test` (rebuilt with the seed first) and the website, signs in with the seed admins (`super`, `support`, `finance`, `verification`, password `Test@1234`), and runs headless Chromium.
+7. `code/admin/README.md`: what it is, how to run it beside the backend, the commands, and the rules of this roadmap in short.
+
+**Checks:** all scripts run; the empty shell opens at `http://localhost:5173`; one component test and one Playwright smoke test pass.
+
+**As built (2026-12-17).**
+
+- **Where:** `code/admin`. Files: the configuration (`package.json`, `tsconfig.json`, `eslint.config.js`, `vite.config.ts`, `playwright.config.ts`, `postcss.config.cjs`), `scripts/api-sync.mjs`, `src/api` (typed client, error table, query client, generated types), `src/app` (shell, router, modules of each role), `src/pages`, `src/components/PageState.tsx` (loading, empty and error states), `src/lib/format.ts`, `src/i18n/en.ts`, `src/theme.ts`, `src/test` (MSW server, typed mocks, axe and render helpers) and `e2e` (config, global setup, helpers, smoke test). `code/admin/README.md` explains how to run it.
+- **Results:** typecheck, lint (zero warnings), 49 component and unit tests, 16 end-to-end tests (8 tests at each of 1280 px and 1024 px, headless Chromium, against the real backend on `ecoride_test`), `api:check` and a production build all pass. A deliberately bad file proved that the lint rules catch `any`, `console`, `dangerouslySetInnerHTML` and an image without `alt`.
+- **Decisions taken in this phase:**
+  1. **Three tools are one major version behind the newest**, because the tool that needs them does not support the newer one yet (checked with the installer, not assumed): TypeScript **6.0.3** (typescript-eslint supports it up to 6.0), ESLint **9.39.5** (eslint-plugin-jsx-a11y supports it up to 9; it enforces the accessibility rules of A-3.3) and jsdom **29.1.0** (jsdom 31 needs Node 24.15; this machine has 24.14.1). Everything else is the latest stable at install time, pinned exactly. README, section "Versions", says when to move each one up.
+  2. **`@mantine/form` and `vitest-axe` were left out.** AD2 named both Mantine forms and React Hook Form + Zod; two form systems would be redundant, so React Hook Form + Zod it is. `vitest-axe` 0.1.0 types against an old Vitest interface; a 6-line helper on `axe-core` (`src/test/axe.ts`) does the same job.
+  3. **The error table covers every backend error code** (116), not only the ones an admin endpoint can return: the API description does not list the codes per endpoint reliably, so a code-by-code list cannot be derived. A test fails when the backend adds a code without a text, or when the table names a code the backend does not have.
+  4. **The API client base address is the backend origin only.** The generated paths already start with `/api/v1`, so `VITE_API_BASE_URL` has no `/api/v1` (the roadmap said "base URL + /api/v1").
+  5. **The shell lists every module as a preview** while sign-in does not exist (it says so in a banner). Phase A2 replaces `useCurrentAdmin()` with the real session, and then each role sees only its own modules; the menu per role is already implemented and tested.
+  6. **The end-to-end stack uses its own ports** (backend 3100, website 5174) and starts from `e2e/global-setup.ts`, so the database is rebuilt before the backend starts (Playwright's own server option starts servers before the setup, and a rebuild under a running backend would break its connections).
+  7. **Mantine components are tested with `env="test"`** (its documented way to switch off animations); without it, an open menu stays hidden for the queries of a test.
+- **Not done on purpose:** the sign-in (A2); the production bundle is one 598 kB file (184 kB compressed), and splitting it by page is in A10.
+
+### A2. Sign-in, session and roles
+
+**Goal:** an admin signs in, sees only their modules, and the session ends safely.
+
+1. Sign-in page: username and password (`POST /admin/auth/login`), the server's answers shown (wrong credentials, a deactivated account, 429). After sign-in, `GET /admin/me` gives the name and role.
+2. The session (A-4.1): the token in memory + `sessionStorage`; restore on refresh with `GET /admin/me`; an automatic sign-out when it expires (from the token's `exp`) and on any 401, with "Your session ended. Sign in again."
+3. The account menu: change my password (`POST /admin/me/password`, the password rules shown as the server states them), log out, and log out everywhere (`POST /admin/auth/logout-all`).
+4. Roles (AD8): the menu shows the role's modules only; every page has a guard; a page of another role shows "no access" (and the server would refuse it anyway).
+5. Tests: sign-in success and each refusal; refresh keeps the session; expiry and 401 sign out; each seed admin sees exactly its menu; a deactivated admin (`support_old`) cannot sign in.
+
+**Checks:** Playwright signs in as each of the four roles and checks the menu; the session survives a refresh and ends on "log out everywhere".
+
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/features/auth` (`AuthProvider`, `AuthContext`, `SignInPage`, `AccountMenu`, `ChangePasswordModal`, `RequireAuth`, `RequireModule`, `jwt.ts`, `tokenStorage.ts`, `passwordRules.ts`, `api.ts`), `src/components/AppModal.tsx` and `ConfirmDialog.tsx` (reused by every later phase), the new router and shell in `src/app`.
+- **Results:** typecheck, lint (zero warnings), 121 component and unit tests, 50 end-to-end tests (58 defined; 8 are for one width only), `api:check` and the build pass. The end-to-end tests sign in each of the four roles through the page, and check: the menu of each role; wrong password; the deactivated `support_old`; the return to the page asked for; the session surviving a refresh with the token only in `sessionStorage`; a rejected token; a page of another role ("No access"); log out; **log out everywhere** (a second browser tab of the same admin is signed out and the old token answers 401 at the server); change password (wrong current password under its field, the new token kept, the old password stops working); the keyboard use of the account panel; and axe in a real browser on every screen of the phase.
+- **Decisions taken in this phase:**
+  1. **The account menu is a disclosure (a button that opens a panel of ordinary buttons), not an ARIA "menu".** Mantine's Menu puts an empty focusable helper inside its `role="menu"`, which axe reports as critical (`aria-required-children`) and cannot be changed from outside. Escape closes the panel from the button and from inside it, and focus returns to the button after a dialog from it closes.
+  2. **One shared dialog (`AppModal`) built from Mantine's parts.** The ready-made `<Modal title>` has an unnamed close button and a `<header>` title bar that counts as a second page banner; both were found by axe. `ConfirmDialog` (A-2.8) is built now because "log out everywhere" needs it: it names what changes, can require a reason, shows progress, cannot be closed or pressed twice while the request runs, and shows the server's refusal inside itself.
+  3. **Real-browser accessibility findings fixed in the theme:** Mantine's "dimmed" text and red were below 4.5:1 on white (now 7.7:1 and 5.9:1); the account button's name did not contain its visible text (now it is named by its content); the toast close button had no name; animations stop when the system asks for reduced motion. jsdom could not see any of these (it cannot measure contrast); the browser tests can, and they now guard them.
+  4. **The session:** the token is in memory and `sessionStorage` only (checked by tests: not in `localStorage`, a cookie or the address). It ends at the token's own `exp`, on any 401 that carried the token (a wrong password at sign-in is also a 401 and does not count), on "Log out" and on "Log out everywhere"; each of them empties the query cache so the next admin never sees the previous one's data. If the server cannot be reached after a refresh the token is kept and an error with Try again is shown, instead of signing the admin out. After sign-in the admin goes back to the page that was asked for (only to an address inside the dashboard).
+  5. **"Close the socket" (A-4.1) is A3's part:** there is no socket yet. A3's socket provider will connect while the session is open, so ending the session closes it.
+  6. **The password rule is checked on the screen with the backend's own rule** (a test compares both on 12 sample passwords). The server stays the judge: a wrong current password (`INVALID_PASSWORD`) is shown under its field, any other refusal in the dialog.
+  7. **The sign-in budget of the end-to-end tests:** the backend allows 20 sign-ins per 15 minutes per address and its limit cannot be configured without a backend change, so the setup signs each seed admin in once and caches the tokens; about 16 real sign-ins happen per run.
+- **Not done on purpose:** the live socket and the home page queues (A3); the module pages are still placeholders.
+
+### A3. The live layer and the home page
+
+**Goal:** the website shows new work within a second, without reloading.
+
+1. A socket provider: connects with the admin token after sign-in, disconnects on sign-out, signs out on `connect_error` `UNAUTHENTICATED` (a revoked token), and fetches all shown data again after a reconnect (AD7).
+2. One map from event to the query keys it invalidates (`src/realtime/invalidation.ts`): `admin:verification_item` invalidates the verification queue, `admin:topup_submitted` the top-ups, `admin:withdrawal_requested` the withdrawals, `admin:ticket` and `admin:flag` the tickets, and `admin:counts` the counts. Unit-tested.
+3. The counts: `GET /admin/dashboard/counts` on sign-in, updated by `admin:counts`. Each role's menu items show their badge (pending verification items, pending and overdue top-ups, pending withdrawals, open tickets, open disputes; no SOS, AD6).
+4. A toast for each new item of the role ("New top-up from …"), with a link to it. No sound and no browser notifications.
+5. The home page per role: the role's queues as cards (count, oldest waiting, a link). Finance sees the overdue top-ups (the 4-hour target, FR03) first.
+6. Tests: an event invalidates the right keys and the badge updates; a reconnect refetches; a revoked token signs out.
+
+**Checks:** with the website open as Finance, a passenger submits a top-up through the API (or the app): the badge and the queue update without a reload.
+
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/realtime` (`events.ts`, `invalidation.ts`, `toasts.ts`, `socketFactory.ts`, `RealtimeProvider.tsx`, `ConnectionStatus.tsx`) and `src/features/dashboard` (`HomePage`, `QueueCard`, `useCounts`, `badges`, `api`).
+- **Results:** typecheck, lint (zero warnings), 179 component and unit tests, 58 end-to-end tests (8 skipped by design: one width only), `api:check` and the build pass. Live checks in a real browser: a top-up and a ticket submitted by the real passenger API change the badge, the toast and the home card without a reload; the toast's "Open" leads to the queue; the counts equal the server's; "log out everywhere" signs the other tab out without a reload.
+- **Decisions taken in this phase:**
+  1. Every event also invalidates the counts, so a badge never waits for the debounced `admin:counts`.
+  2. Events only invalidate queries and carry no data (AD7); payloads are checked with Zod before a toast is shown.
+  3. `connect_error` `UNAUTHENTICATED` is first checked with `GET /admin/me`; only a 401 there signs out (a password change in this tab would otherwise race it). A server-side close ("io server disconnect") reconnects after 2 s with the current token.
+  4. The token is given to the socket through a function, so every reconnect uses the current token. Sign-out ends the session, which unmounts the provider and closes the socket (A2 note 5).
+  5. Each role fetches only its own queues; the Support card says "Next ticket (high priority first)" because that is the backend's order. SOS is not shown or listened to (AD6).
+  6. End-to-end infrastructure: Vite 8 allows one dev server per project, so the tests start theirs with `--bypass-lock` and a separate cache folder; the passenger token is cached too (about 17 real sign-ins per run, under the 20 limit).
+- **Not done on purpose:** the module pages (A4 onward).
+
+### A4. Verification
+
+**Goal:** the Verification admin reviews applications, renewals and vehicle changes (FR01, UC-ER-18).
+
+1. The queue (`GET /admin/verification/items`): kind (application, renewal, vehicle change), driver, submitted time, oldest first; a filter by kind.
+2. The item (`GET /admin/verification/items/{driverId}`): the vehicle details (plate, make and model, colour, seats, type), the documents with their expiry dates, and the document viewer (A-2.9, `GET /admin/documents/{id}/file`) for images and PDFs, with zoom. Insurance only where it applies (new application, vehicle change).
+3. Approve (with an optional note) and reject (a required reason code from the backend's list, `VERIFICATION_REJECT` in `src/config/reasonCodes.js`, each with a readable label, and an optional note), through the confirmation dialog (A-2.8).
+4. Tests: each kind, the viewer (image and PDF), approve and reject, the refusals (already decided by another admin, missing reason).
+
+**Mobile effect (Part C):** the applicant's phone gets `DRIVER_APPROVED` or `DRIVER_REJECTED`. Check it once by hand with the app on the emulator.
+
+### A5. Finance
+
+**Goal:** the Finance admin handles top-ups, withdrawals and corrections (FR03, UC-ER-15).
+
+1. Top-ups (`GET /admin/finance/topups`): oldest first, with the 4-hour target shown (overdue in red **and** as text); the CliQ reference, the amount, the transfer time, the user; the proof viewer (`.../proof`). Approve (it settles a negative balance and pays unpaid wallet bookings: show what the server answers) or reject with a reason.
+2. Withdrawals (`GET /admin/finance/withdrawals`): the payout name and alias; complete (after the CliQ transfer), reject, or mark the transfer as failed, each with what the server requires.
+3. Transactions (`GET /admin/finance/transactions`): the ledger, with filters by user, type and date; a reversal (`.../reverse`) with a reason (the ledger is append-only: a correction is a new row).
+4. A banned user's payout (`POST /admin/finance/users/{userId}/payout`).
+5. Tests: each list and action, the amounts shown exactly as sent, each refusal.
+
+**Mobile effect:** `TOPUP_APPROVED` and the new balance in the app's wallet; `WITHDRAWAL_COMPLETED`.
+
+### A6. Support and moderation
+
+**Goal:** the Support admin resolves tickets and disputes and moderates users and rides (FR02, FR22, UC-ER-16, UC-ER-19).
+
+1. Tickets (`GET /admin/support/tickets`): ordered by priority and date, filters by status and category. The ticket (`.../{id}`): the description, the evidence viewer (`.../evidence`), the booking or ride it is about with its chat and payment records (as the endpoint gives them), the history of the ticket.
+2. Ticket actions: set the status, merge into another ticket (never into itself), resolve with a resolution text.
+3. Dispute actions on a booking: the cash decision (paid, or not paid → defaulted), reverse a no-show, reverse a compensation, refund a fare, each with its reason and a clear statement of the money that moves.
+4. Users (`GET /admin/users`, `GET /admin/users/{id}`): search and filters, the profile, ride history, payment records and flags; suspend, ban and reinstate with a reason, and a summary of the consequences (live bookings and rides are cancelled, sessions end).
+5. Rides (`GET /admin/rides/{id}`, opened from a user, a ticket or a booking): the ride, its bookings and its state; force-cancel with a reason.
+6. Tests: each action and refusal; the consequence summaries match what the server answers.
+
+**Mobile effect:** `TICKET_UPDATED`, `TICKET_RESOLVED`, `ACCOUNT_SUSPENDED` (the app signs out), `RIDE_CANCELLED_BY_SUPPORT`.
+
+### A7. Super Admin, and the live settings on the phone
+
+**Goal:** the Super Admin manages admins, settings and broadcasts and reads the audit log (FR04), and a settings change reaches every phone at once.
+
+1. Admins (`GET /admin/admins`, `POST /admin/admins`, `.../deactivate`): create with the full name, a username (the server's rule: 3 to 50 of a-z, 0-9, `_` and `.`), a first password (the password rules) and a role; deactivate with a reason (never one's own account). Tell the Super Admin to give the first password to the new admin privately and that the new admin should change it.
+2. Settings (`GET /admin/settings`, `PUT /admin/settings/{key}`): the 8 values with their meaning, unit and the server's rule (the hints of `settingsService.js`), the current value, a reason, and the previous value after saving. A rate change says that existing rides keep their own rate.
+3. Maintenance broadcast (`POST /admin/broadcasts` with `message`, up to 300 characters, and `downtimeStartsAt`): the start time picked in Jordan time and sent as UTC, at least 24 hours ahead (the server refuses less with `BROADCAST_TOO_LATE`), with a preview of what users will see.
+4. Audit log (`GET /admin/audit-log`): newest first, filters by action, admin, target and time; the reason and the old and new values.
+5. **Gap G1 (Part D.1), after the owner's yes:** the backend `settings:updated` broadcast and its test, and the mobile app's settings reload (on the event, after a reconnect, on foreground) with a live test.
+6. Tests: each screen and action; a settings change appears in the audit log; with G1, a phone signed in before the change shows the new rate.
+
+**Mobile effect:** `MAINTENANCE` shows the banner; with G1, the new settings without signing in again.
+
+### A8. Reports
+
+**Goal:** the four reports of FR04 / UC-ER-17 for a chosen date range.
+
+1. A date range picker in Jordan calendar dates, with quick choices (this month, last month, this year).
+2. Revenue (Finance and Super Admin): commission collected minus reversed, by month; Active users; Completed rides (by vehicle type); Carbon reduction. Each as numbers, a chart (Mantine Charts) and a table, with "no data" when the range is empty.
+3. Export each report's table as CSV, made in the browser from the data shown.
+4. Tests: each report, each role's access, an empty range, the CSV content.
+
+### A9. The admin and the phone together
+
+**Goal:** prove every row of Part C on a real stack, so admin actions are known to reach the mobile app.
+
+1. Cross-app end-to-end tests: for each row of Part C, a test performs the admin action through the website (Playwright, against the backend on `ecoride_test`) and checks the user's side through the API as the mobile app reads it: the notification arrived for that user (socket), and the booking, wallet, ticket or account shows the new state. The mobile app's live-test helpers (`code/backend/tests/helpers/e2e.js`, `code/frontend/live/`) are the model.
+2. A device pass, by hand: the website in a browser and the app on the emulator, both on `ecoride_test`, for these rows: driver approval, top-up approval, ticket resolution, suspension, force-cancel, maintenance broadcast, and a settings change (G1). Record the results in `code/frontend/docs/DEVICE_CHECKS.md` (a new section) and in this roadmap.
+3. Fix what fails, or report it as a gap.
+
+### A10. Hardening, accessibility and deployment
+
+**Goal:** ready to deploy and to present.
+
+1. Accessibility pass: axe on every page with no serious issue; keyboard-only walk through each module; screen-reader labels on tables, dialogs and viewers.
+2. Performance: each module loaded on demand (route-level code splitting); the main bundle size reported; long lists paged as the API pages them.
+3. Security: the production CSP and security headers (A-4.2), and a check that no token or secret is in the bundle, the URLs or the logs.
+4. Deployment notes: `npm run build` produces static files; served by Nginx on the Oracle VM (same server as the backend, its own host name or path); `VITE_API_BASE_URL`; the backend's `CORS_ORIGINS` gets the website's origin; HTTPS only (NFR03).
+5. Final documentation: README, this roadmap's progress table, and the list of changes the owner makes in the requirements document (if any), in `documentation/backend-fixes.md` section 5.
+
+---
+
+## Sources for the practices above
+
+- TanStack Router, role-based access control: <https://tanstack.com/router/latest/docs/how-to/setup-rbac>
+- Bulletproof React (feature folders, server-state with TanStack Query, RBAC in the UI): <https://github.com/alan2207/bulletproof-react>
+- TkDodo, Using WebSockets with React Query (invalidate on events): <https://tkdodo.eu/blog/using-web-sockets-with-react-query>
+- openapi-react-query / openapi-fetch (typed client from openapi-typescript): <https://www.npmjs.com/package/openapi-react-query>
+- Auth0, token storage in browser apps: <https://auth0.com/docs/secure/security-guidance/data-security/token-storage>
+- Curity, SPA security best practices: <https://curity.io/resources/learn/spa-best-practices/>
+- Smashing Magazine, managing dangerous actions in user interfaces: <https://www.smashingmagazine.com/2024/09/how-manage-dangerous-actions-user-interfaces>
+- W3C, WCAG 2.2: <https://www.w3.org/TR/WCAG22/>

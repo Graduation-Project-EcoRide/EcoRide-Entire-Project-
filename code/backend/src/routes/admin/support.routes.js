@@ -6,7 +6,7 @@ const c = require('../../controllers/admin/support.controller');
 
 const support = requireAdmin('support');
 const STATUSES = ['open', 'on_hold', 'escalated', 'resolved', 'merged'];
-const CATEGORIES = ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'sos', 'system_review'];
+const CATEGORIES = ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'system_review'];
 
 const schemas = {
   id: z.object({ id }).strict(),

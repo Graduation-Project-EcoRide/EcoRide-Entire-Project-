@@ -258,15 +258,26 @@ describe('deposit forfeit, compensation, default, commission', () => {
   test('chargeCommission takes the current setting from the driver once per ride; a second call gives CONFLICT', () => t(async c => {
     const ride = await newRide(c, LAYLA);
     const before = await bal(c, LAYLA);
-    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride, now: new Date(T) })).toBe(10);
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride, faresCents: 100, now: new Date(T) })).toBe(10);
     expect((await bal(c, LAYLA)).w).toBe((Number(before.w) - 0.10).toFixed(2));
-    await expect(wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride })).rejects.toMatchObject({ code: 'CONFLICT', constraint: 'uq_wt_commission_ride' });
+    await expect(wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride, faresCents: 100 })).rejects.toMatchObject({ code: 'CONFLICT', constraint: 'uq_wt_commission_ride' });
     expect((await bal(c, LAYLA)).w).toBe((Number(before.w) - 0.10).toFixed(2)); // the failed second call changed nothing
     await settingRepo.update(c, 'commission_per_ride', '0.12');
     const ride2 = await newRide(c, LAYLA);
-    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride2 })).toBe(12);
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: ride2, faresCents: 100 })).toBe(12);
     const [[row]] = await c.query("SELECT amount, ride_id FROM wallet_transaction WHERE ride_id = ? AND type = 'commission'", [ride2]);
     expect(row).toEqual({ amount: '-0.12', ride_id: ride2 });
+  }));
+
+  test('F56: the commission is never more than 20% of the fares the ride earned (rounded down to the cent)', () => t(async c => {
+    const before = await bal(c, LAYLA);
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: await newRide(c, LAYLA), faresCents: 15, now: new Date(T) })).toBe(3); // 20% of 0.15
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: await newRide(c, LAYLA), faresCents: 50, now: new Date(T) })).toBe(10); // 20% of 0.50 = the setting
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: await newRide(c, LAYLA), faresCents: 200, now: new Date(T) })).toBe(10); // the setting is the most
+    expect(await wallet.chargeCommission(c, { driverId: LAYLA, rideId: await newRide(c, LAYLA), faresCents: 4, now: new Date(T) })).toBe(0); // under 1 cent: nothing, no row
+    expect((await bal(c, LAYLA)).w).toBe((Number(before.w) - 0.23).toFixed(2));
+    await expect(wallet.chargeCommission(c, { driverId: LAYLA, rideId: await newRide(c, LAYLA) })).rejects.toThrow(TypeError);
+    await checksClean(c);
   }));
 
   test('recordDefault: forfeit pair, then passenger fare - D, driver not credited for the fare', () => t(async c => {

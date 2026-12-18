@@ -31,7 +31,7 @@ const audit = (conn, adminId, action, targetType, targetId, reason, now) => audi
 // The queue and one ticket
 // ---------------------------------------------------------------------------------------------------------------------
 
-// SOS and high-priority tickets first, then oldest first. A cash or no-show dispute has to be decided within 3 days (UC-20 4c).
+// High-priority tickets first, then oldest first. A cash or no-show dispute has to be decided within 3 days (UC-20 4c).
 async function queue(deps, { status, category, priority, limit, offset }) {
   const rows = await ticketRepo.queue(deps.pool, { status, category, priority, limit, offset });
   return rows.map(t => ({
@@ -77,7 +77,6 @@ async function getTicket(deps, ticketId) {
     booking: view ? toBooking(view, { viewer: 'driver', passengerRating: passengerRatings[view.passenger_id] }) : null,
     ride: ride ? toDriverRide(ride, await rideRepo.countBookings(deps.pool, ride.id)) : null,
     evidenceUrl: t.evidence_path ? `/api/v1/admin/support/tickets/${t.id}/evidence` : null,
-    location: parsePoint(t.location_wkt),
     payments: payments_.map(p => ({ id: p.id, userId: p.user_id, type: p.type, amount: fromCents(toCents(p.amount)), status: p.status, reversesId: p.reverses_id, note: p.note, createdAt: iso(p.created_at) })),
     chat: chat.map(m => ({ id: m.id, senderId: m.sender_id, body: m.body, sentAt: iso(m.sent_at) })), // empty once the monthly purge has deleted them
     noShowEvidence: evidence,

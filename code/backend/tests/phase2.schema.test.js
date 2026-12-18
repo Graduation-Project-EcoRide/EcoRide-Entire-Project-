@@ -98,7 +98,7 @@ const EXPECTED_ENUMS = {
   'booking.payment_status': ['unpaid', 'paid', 'disputed', 'defaulted'],
   'wallet_transaction.type': ['topup', 'withdrawal', 'fare', 'deposit_forfeit', 'compensation', 'commission', 'debt_recovery', 'reversal'],
   'wallet_transaction.status': ['pending', 'completed', 'rejected'],
-  'support_ticket.category': ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'sos', 'system_review'],
+  'support_ticket.category': ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'system_review'],
   'support_ticket.priority': ['normal', 'high'],
   'support_ticket.status': ['open', 'on_hold', 'escalated', 'resolved', 'merged'],
 };
@@ -151,7 +151,7 @@ describe('structure matches the diagram', () => {
 
   test('spatial columns are SRID 4326', async () => {
     const [rows] = await pool.query("SELECT table_name AS t, column_name AS c, srs_id AS s FROM information_schema.columns WHERE table_schema = ? AND data_type IN ('point','linestring')", [TEST_DB]);
-    expect(rows.length).toBe(7); // ride 3, booking 3, support_ticket 1
+    expect(rows.length).toBe(6); // ride 3, booking 3
     for (const r of rows) expect({ ...r, s: Number(r.s) }).toEqual({ ...r, s: 4326 });
   });
 
@@ -173,14 +173,14 @@ describe('structure matches the diagram', () => {
 
   test('all CHECK constraints from the roadmap exist and are enforced', async () => {
     const [rows] = await pool.query("SELECT cc.constraint_name AS n, tc.enforced AS e FROM information_schema.check_constraints cc JOIN information_schema.table_constraints tc ON tc.constraint_schema = cc.constraint_schema AND tc.constraint_name = cc.constraint_name WHERE cc.constraint_schema = ? AND tc.constraint_type = 'CHECK'", [TEST_DB]);
-    expect(rows).toHaveLength(44);
+    expect(rows).toHaveLength(42);
     for (const r of rows) expect(r.e).toBe('YES');
   });
 
   test('the 8 setting rows are seeded by schema.sql with the owner values', async () => {
     const [rows] = await pool.query('SELECT setting_key AS k, setting_value AS v FROM setting ORDER BY setting_key');
     expect(Object.fromEntries(rows.map(r => [r.k, r.v]))).toEqual({
-      rate_per_km_electric: '0.040', rate_per_km_hybrid: '0.050', ef_petrol: '0.170', ef_hybrid: '0.110', ef_electric: '0.080',
+      rate_per_km_electric: '0.025', rate_per_km_hybrid: '0.050', ef_petrol: '0.170', ef_hybrid: '0.110', ef_electric: '0.080',
       commission_per_ride: '0.10', driver_min_balance: '5.00', match_radius_km: '1',
     });
   });
@@ -280,8 +280,6 @@ const BAD = [
   // support_ticket
   ['ticket: merged without merged_into_id', 'support_ticket', x => ({ ...base.ticket(x.pass), status: 'merged' }), 3819, 'chk_ticket_merged'],
   ['ticket: merged_into_id on an open ticket', 'support_ticket', async (x, c) => ({ ...base.ticket(x.pass), merged_into_id: await ins(c, 'support_ticket', base.ticket(x.pass)) }), 3819, 'chk_ticket_merged'],
-  ['ticket: location on a non-sos ticket', 'support_ticket', x => ({ ...base.ticket(x.pass), location: pt(35.9, 31.9) }), 3819, 'chk_ticket_location'],
-  ['ticket: sos with normal priority', 'support_ticket', x => ({ ...base.ticket(x.pass), category: 'sos' }), 3819, 'chk_ticket_sos'],
   ['ticket: resolved without resolved_by', 'support_ticket', x => ({ ...base.ticket(x.pass), status: 'resolved', resolution: 'done' }), 3819, 'chk_ticket_resolved'],
   ['ticket: resolved without resolution', 'support_ticket', x => ({ ...base.ticket(x.pass), status: 'resolved', resolved_by: x.admin }), 3819, 'chk_ticket_resolved'],
   // setting
@@ -339,7 +337,6 @@ const GOOD = [
   ['wallet: fare for a booking', 'wallet_transaction', x => ({ user_id: x.pass, booking_id: x.booking, ride_id: x.ride, type: 'fare', amount: '-1.00', status: 'completed' })],
   ['wallet: commission on ride A and ride B', 'wallet_transaction', async (x, c) => { await ins(c, 'wallet_transaction', { user_id: x.drv, ride_id: x.ride, type: 'commission', amount: '-0.10', status: 'completed' }); return { user_id: x.drv, ride_id: await ins(c, 'ride', base.ride(x.drv)), type: 'commission', amount: '-0.10', status: 'completed' }; }],
   ['ticket: ordinary', 'support_ticket', x => base.ticket(x.pass)],
-  ['ticket: sos, high priority, with location', 'support_ticket', x => ({ ...base.ticket(x.pass), category: 'sos', priority: 'high', location: pt(35.9, 31.9) })],
   ['ticket: resolved by an admin with a resolution', 'support_ticket', x => ({ ...base.ticket(x.pass), status: 'resolved', resolved_by: x.admin, resolution: 'done' })],
   ['ticket: merged into another ticket', 'support_ticket', async (x, c) => ({ ...base.ticket(x.pass), status: 'merged', merged_into_id: await ins(c, 'support_ticket', base.ticket(x.pass)) })],
   ['audit_log: ordinary', 'audit_log', x => ({ admin_id: x.admin, action: 'ban_user', target_type: 'user', target_id: x.pass, reason: 'test' })],

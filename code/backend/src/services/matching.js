@@ -2,7 +2,7 @@
 // Coordinates are [lng, lat] everywhere. Money results are integer cents.
 const turf = require('@turf/turf');
 const { roundRatioToStep } = require('../db/money');
-const { FARE_ROUNDING_CENTS } = require('../config/rules');
+const { FARE_ROUNDING_CENTS, MIN_FARE_CENTS } = require('../config/rules');
 
 // Exact check after the spatial prefilter. A ride matches when BOTH the pickup and the dropoff are within `radiusM` metres of the
 // route and the pickup comes before the dropoff along the route. Returns the details the search results need.
@@ -35,6 +35,7 @@ function toMills(rate) {
 // The fare range a passenger sees (FR21), in cents, each end rounded to the nearest 0.05 (halves up):
 //   max = km x rate / 2                (the passenger shares the ride with the driver only)
 //   min = km x rate / (seatsTotal + 1) (every seat is taken)
+// Neither end is ever below MIN_FARE_CENTS (0.05, F56), so a very short trip is never shown, or charged, as free.
 // `segmentKm` is the passenger's own segment. Also used as the fare cap in Phase 11.
 function fareRange(segmentKm, ratePerKm, seatsTotal) {
   if (!Number.isFinite(segmentKm) || segmentKm < 0) throw new RangeError('segmentKm must be zero or more');
@@ -42,8 +43,8 @@ function fareRange(segmentKm, ratePerKm, seatsTotal) {
   const kmCenti = Math.round(segmentKm * 100);
   const total = kmCenti * toMills(ratePerKm); // hundredths of a km x thousandths of a JOD per km = 1/100000 JOD; so cents = total / 1000, exactly
   return {
-    min: roundRatioToStep(total, 1000 * (seatsTotal + 1), FARE_ROUNDING_CENTS),
-    max: roundRatioToStep(total, 1000 * 2, FARE_ROUNDING_CENTS),
+    min: Math.max(roundRatioToStep(total, 1000 * (seatsTotal + 1), FARE_ROUNDING_CENTS), MIN_FARE_CENTS),
+    max: Math.max(roundRatioToStep(total, 1000 * 2, FARE_ROUNDING_CENTS), MIN_FARE_CENTS),
   };
 }
 

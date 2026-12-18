@@ -1,0 +1,69 @@
+/**
+ * How the dashboard shows the backend's values (roadmap A-2.3 and A-2.4). Money arrives as a string with 2 decimals and rates with
+ * 3, and is shown as it is: it is never parsed into a number. Times arrive in UTC and are shown in Jordan time (Asia/Amman), never in
+ * the browser's own zone. Latin digits, like the mobile app.
+ */
+export const JORDAN_TIME_ZONE = 'Asia/Amman';
+
+const MONEY = /^-?\d+(\.\d+)?$/;
+
+/** "12.50" -> "12.50 JOD". A value that is not an amount is shown as a dash, never as NaN. */
+export function formatMoney(amount: string | null | undefined): string {
+  return amount !== null && amount !== undefined && MONEY.test(amount) ? `${amount} JOD` : '—';
+}
+
+/** "0.025" -> "0.025 JOD/km". */
+export function formatRate(rate: string | null | undefined): string {
+  return rate !== null && rate !== undefined && MONEY.test(rate) ? `${rate} JOD/km` : '—';
+}
+
+const dateTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: JORDAN_TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const dateOnly = new Intl.DateTimeFormat('en-GB', { timeZone: JORDAN_TIME_ZONE, year: 'numeric', month: 'short', day: '2-digit' });
+const dayParts = new Intl.DateTimeFormat('en-CA', { timeZone: JORDAN_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+const toDate = (iso: string | null | undefined): Date | null => {
+  if (iso === null || iso === undefined) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** "2026-12-17T20:30:00.000Z" -> "17 Dec 2026, 23:30" (Jordan time, UTC+3). */
+export function formatDateTime(iso: string | null | undefined): string {
+  const d = toDate(iso);
+  return d ? dateTime.format(d) : '—';
+}
+
+/** The Jordan calendar date of a moment: "2026-12-17T21:30:00Z" is already 18 December in Jordan. */
+export function formatDate(iso: string | null | undefined): string {
+  const d = toDate(iso);
+  return d ? dateOnly.format(d) : '—';
+}
+
+/**
+ * How long something has been waiting, for a queue: "less than a minute", "12 min", "5 h 12 min", "2 days 3 h". A moment in the future
+ * (the server's clock a little ahead of this computer's) counts as just now.
+ */
+export function formatWait(iso: string | null | undefined, now: Date): string {
+  const d = toDate(iso);
+  if (!d) return '—';
+  const minutes = Math.floor((now.getTime() - d.getTime()) / 60_000);
+  if (minutes < 1) return 'less than a minute';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 === 0 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${days} ${days === 1 ? 'day' : 'days'} ${hours % 24} h`;
+}
+
+/** The Jordan calendar date as the reports endpoints take it: "YYYY-MM-DD". */
+export function jordanDay(date: Date): string {
+  return dayParts.format(date);
+}

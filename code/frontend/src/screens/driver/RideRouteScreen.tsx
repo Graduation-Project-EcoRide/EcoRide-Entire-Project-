@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { Place } from "../../api/geo";
 import { errorMessage } from "../../api/errors";
-import { estimateFare, formatMoney } from "../../api/format";
+import { estimateFare, formatMoney, maxPassengerShare } from "../../api/format";
 import { Button, Notice, Txt } from "../../components/primitives";
 import { RideMap } from "../../components/RideMap";
 import { AppIcon } from "../../components/shared";
@@ -99,7 +99,7 @@ export function RideRouteScreen() {
               <Txt size={13} weight="700">{planned.route.distanceKm.toFixed(1)} km · {planned.route.durationMin} {tr("min", "دقيقة")}</Txt>
               {rate ? (
                 <Txt size={12} color={palette.muted}>
-                  {tr("Estimated fare for the whole route", "الأجرة التقديرية للمسار كله")}: {formatMoney(estimateFare(rate, planned.route.distanceKm), tr)} · {tr("an estimate; each passenger pays for their own part", "تقدير؛ يدفع كل راكب عن جزئه فقط")}
+                  {tr("Energy cost of the route", "تكلفة الطاقة للمسار")}: {formatMoney(estimateFare(rate, planned.route.distanceKm), tr)} · {tr("you share it with your passengers; one passenger riding all of it pays at most", "تتقاسمها مع ركابك؛ الراكب الذي يقطع المسار كله يدفع بحد أقصى")} {formatMoney(maxPassengerShare(rate, planned.route.distanceKm), tr)}
                 </Txt>
               ) : null}
             </View>

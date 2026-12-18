@@ -1,30 +1,28 @@
-// Support tickets (FR23, FR26, UC-25). The ticket id is the reference number the user sees.
-const { GEO_IN, pointWkt } = require('./geo');
+// Support tickets (FR23). The ticket id is the reference number the user sees.
 const { mapErrors } = require('./errors');
 const { NO_SHOW_DISPUTE_HOURS, NO_SHOW_WAIT_MIN } = require('../config/rules');
 
-const CATEGORIES = ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'sos', 'system_review'];
+const CATEGORIES = ['ride_dispute', 'payment_issue', 'cash_dispute', 'no_show_dispute', 'account_problem', 'system_review'];
 const WORKING_STATES = ['open', 'on_hold', 'escalated'];
 
-// Creates a ticket. An SOS is always high priority (and is the only category that may carry a location, [lng, lat]).
-async function create(conn, { userId, rideId = null, bookingId = null, category, priority = 'normal', description, evidencePath = null, location = null, now = null }) {
+// Creates a ticket.
+async function create(conn, { userId, rideId = null, bookingId = null, category, priority = 'normal', description, evidencePath = null, now = null }) {
   if (!CATEGORIES.includes(category)) throw new RangeError(`category must be one of ${CATEGORIES.join(', ')}`);
   if (typeof description !== 'string' || description.trim() === '') throw new RangeError('A ticket needs a description');
-  const prio = category === 'sos' ? 'high' : priority;
-  const cols = ['user_id', 'ride_id', 'booking_id', 'category', 'priority', 'description', 'evidence_path', 'location'];
-  const marks = ['?', '?', '?', '?', '?', '?', '?', location ? GEO_IN : '?'];
-  const vals = [userId, rideId, bookingId, category, prio, description, evidencePath, location ? pointWkt(location) : null];
+  const cols = ['user_id', 'ride_id', 'booking_id', 'category', 'priority', 'description', 'evidence_path'];
+  const marks = ['?', '?', '?', '?', '?', '?', '?'];
+  const vals = [userId, rideId, bookingId, category, priority, description, evidencePath];
   if (now) { cols.push('created_at'); marks.push('?'); vals.push(now); }
   const [r] = await mapErrors(() => conn.query(`INSERT INTO support_ticket (${cols.join(', ')}) VALUES (${marks.join(', ')})`, vals));
   return r.insertId;
 }
 
 async function findById(conn, id) {
-  const [rows] = await conn.query("SELECT t.*, ST_AsText(t.location, 'axis-order=long-lat') AS location_wkt FROM support_ticket t WHERE t.id = ?", [id]);
+  const [rows] = await conn.query("SELECT t.* FROM support_ticket t WHERE t.id = ?", [id]);
   return rows[0] || null;
 }
 
-// The Support queue: SOS and other high-priority tickets first, then oldest first. `status` narrows it to one state;
+// The Support queue: high-priority tickets first, then oldest first. `status` narrows it to one state;
 // by default every ticket that is not resolved or merged. `category` and `priority` narrow it further.
 async function queue(conn, { status, category, priority, limit = 100, offset = 0 } = {}) {
   const lim = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500);
@@ -44,16 +42,6 @@ async function listForUser(conn, userId, { limit = 20, offset = 0 } = {}) {
   const [rows] = await conn.query(
     `SELECT id, category, priority, status, created_at, resolution FROM support_ticket WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, [userId, lim, off]);
   return rows;
-}
-
-// The SOS of this user for the same booking (a passenger) or the same ride (a driver) created at or after `since`, or null (F32: a second press
-// within 120 seconds is the same emergency). A passenger's SOS has the booking; a driver's has only the ride.
-async function recentSos(conn, { userId, bookingId = null, rideId = null, since }) {
-  const [rows] = await conn.query(
-    `SELECT id, ride_id, booking_id, priority, status, created_at, ST_Longitude(location) AS lng, ST_Latitude(location) AS lat FROM support_ticket
-     WHERE user_id = ? AND category = 'sos' AND created_at >= ? AND ((? IS NOT NULL AND booking_id = ?) OR (? IS NOT NULL AND booking_id IS NULL AND ride_id = ?))
-     ORDER BY id DESC LIMIT 1`, [userId, since, bookingId, bookingId, rideId, rideId]);
-  return rows[0] || null;
 }
 
 // Moves a ticket between open, on_hold and escalated. (resolved and merged have their own functions.) Returns affectedRows.
@@ -105,4 +93,4 @@ async function addSystemReviewNote(conn, { rideId, driverId, line, now = null })
   return create(conn, { userId: driverId, rideId, category: 'system_review', priority: 'normal', description: line, now });
 }
 
-module.exports = { listForUser, recentSos, create, findById, queue, setStatus, merge, resolve, noShowDisputeAllowed, addSystemReviewNote, CATEGORIES };
+module.exports = { listForUser, create, findById, queue, setStatus, merge, resolve, noShowDisputeAllowed, addSystemReviewNote, CATEGORIES };

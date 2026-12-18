@@ -290,20 +290,20 @@ INSERT INTO wallet_transaction (id, user_id, ride_id, booking_id, type, amount, 
 -- ---------------------------------------------------------------------------
 -- 7. Support tickets: every status
 -- ---------------------------------------------------------------------------
-INSERT INTO support_ticket (id, user_id, ride_id, booking_id, category, priority, description, evidence_path, location, status,
+INSERT INTO support_ticket (id, user_id, ride_id, booking_id, category, priority, description, evidence_path, status,
                             merged_into_id, resolved_by, resolution, created_at) VALUES
   (1, 2, 2, NULL, 'system_review', 'normal',
-      'Ride ended by the system. GPS_FALLBACK booking 3: km_at_dropoff missing, charged by planned_km', NULL, NULL, 'open', NULL, NULL, NULL, '2026-10-20 09:30:00'),
+      'Ride ended by the system. GPS_FALLBACK booking 3: km_at_dropoff missing, charged by planned_km', NULL, 'open', NULL, NULL, NULL, '2026-10-20 09:30:00'),
   (2, 4, 8, 14, 'cash_dispute', 'normal',
-      'I paid the driver in cash but he did not confirm it. The 1.00 deposit is still held.', NULL, NULL, 'open', NULL, NULL, NULL, '2026-11-16 10:20:00'),
-  (3, 3, 3, 4, 'sos', 'high',
-      'SOS pressed during the ride.', NULL, ST_GeomFromText('POINT(35.8610 32.0030)', 4326, 'axis-order=long-lat'), 'escalated', NULL, NULL, NULL, @now - INTERVAL 10 MINUTE),
+      'I paid the driver in cash but he did not confirm it. The 1.00 deposit is still held.', NULL, 'open', NULL, NULL, NULL, '2026-11-16 10:20:00'),
+  (3, 3, 3, 4, 'ride_dispute', 'high',
+      'The driver changed the route and I felt unsafe during the ride.', NULL, 'escalated', NULL, NULL, NULL, @now - INTERVAL 10 MINUTE),
   (4, 6, 9, 15, 'payment_issue', 'normal',
-      'The fare of 1.45 was not taken from my wallet but my deposit is still held.', NULL, NULL, 'on_hold', NULL, NULL, NULL, '2026-11-19 09:00:00'),
+      'The fare of 1.45 was not taken from my wallet but my deposit is still held.', NULL, 'on_hold', NULL, NULL, NULL, '2026-11-19 09:00:00'),
   (5, 9, NULL, NULL, 'account_problem', 'normal',
-      'I did not receive my verification code.', NULL, NULL, 'resolved', NULL, 2, 'A new code was sent and the account was verified.', '2026-11-20 08:00:00'),
+      'I did not receive my verification code.', NULL, 'resolved', NULL, 2, 'A new code was sent and the account was verified.', '2026-11-20 08:00:00'),
   (6, 4, 8, 14, 'cash_dispute', 'normal',
-      'Same cash dispute as before, sent again by mistake.', NULL, NULL, 'merged', 2, NULL, NULL, '2026-11-17 09:00:00');
+      'Same cash dispute as before, sent again by mistake.', NULL, 'merged', 2, NULL, NULL, '2026-11-17 09:00:00');
 
 -- ---------------------------------------------------------------------------
 -- 8. Audit log: one row per admin action the seed implies

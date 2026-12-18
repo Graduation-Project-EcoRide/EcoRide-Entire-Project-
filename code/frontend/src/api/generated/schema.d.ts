@@ -1305,7 +1305,7 @@ export interface paths {
          * Search for rides (UC-03, FR07)
          * @description Rides on one Jordan calendar day (`date`, from today up to 7 days ahead) whose route passes within the match radius of both the pickup and
          *     the drop-off, in that order, leaving at least 60 minutes from now, with the soonest first. Your own rides are left out. `fareRange` is the
-         *     estimate for your own part of the route (FR21). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
+         *     estimate for your own part of the route (FR21; neither end is below 0.05, F56). When nothing matches that day, `rides` is empty and `alternativeTimes` has up to 5 later rides
          *     on the same route within the next 7 days.
          *
          *     F55, the wider search: when nothing matches that day, `nearby` has up to 20 more rides that go your way (the point of the route nearest
@@ -1963,29 +1963,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/support/sos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Press SOS during a trip (UC-25, FR26)
-         * @description A passenger sends the `bookingId` of their accepted or on-board booking; the driver of a ride in progress sends its `rideId` (exactly one of the two).
-         *     Anything else is 422 SOS_NOT_AVAILABLE. The location is optional: without it the ticket still opens (UC-25 4a); send both `lng` and `lat`, or neither.
-         *     A high-priority `sos` ticket is created and Support gets `admin:sos` at once. A second press for the same booking or ride within 120 seconds is the same
-         *     emergency: the first ticket is returned with 200 and nobody is alerted again. The call to 911 is made by the app, not by the server.
-         */
-        post: operations["triggerSos"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/support/tickets": {
         parameters: {
             query?: never;
@@ -1995,7 +1972,7 @@ export interface paths {
         };
         /**
          * The Support queue (UC-20)
-         * @description For the Support admin. Tickets that are open, on hold or escalated unless `status` says otherwise; SOS and other high-priority tickets first, then the
+         * @description For the Support admin. Tickets that are open, on hold or escalated unless `status` says otherwise; High-priority tickets first, then the
          *     oldest. `decideBy` (created + 3 days) is set for cash and no-show disputes, which Support must decide within 3 days.
          */
         get: operations["supportQueue"];
@@ -2016,7 +1993,7 @@ export interface paths {
         };
         /**
          * One ticket with its evidence
-         * @description The ticket, the user, the booking (in the driver's view) and the ride it is about, the location of an SOS, the ledger rows of the booking
+         * @description The ticket, the user, the booking (in the driver's view) and the ride it is about, the ledger rows of the booking
          *     (`payments`), the chat of the booking (empty once the monthly purge deleted it), and `noShowEvidence`: where the driver marked the arrival, the pickup
          *     point and the distance between them in metres.
          */
@@ -2442,7 +2419,7 @@ export interface paths {
         /**
          * The counters of the admin dashboard (UC-11)
          * @description For every admin. How many items wait: drivers with documents to review, pending top-ups (and how many of them are past the 4-hour target), pending
-         *     withdrawals, open tickets (open, on hold or escalated), and among them the SOS and the cash and no-show disputes. The same numbers are pushed to every
+         *     withdrawals, open tickets (open, on hold or escalated), and among them the cash and no-show disputes. The same numbers are pushed to every
          *     admin as the socket event `admin:counts` whenever a queue changes (at most once per second).
          */
         get: operations["dashboardCounts"];
@@ -2694,7 +2671,7 @@ export interface components {
             /** @description The reference number */
             id: number;
             /** @enum {string} */
-            category: "ride_dispute" | "payment_issue" | "cash_dispute" | "no_show_dispute" | "account_problem" | "sos" | "system_review";
+            category: "ride_dispute" | "payment_issue" | "cash_dispute" | "no_show_dispute" | "account_problem" | "system_review";
             /** @enum {string} */
             priority: "normal" | "high";
             /** @enum {string} */
@@ -2702,11 +2679,6 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             resolution: string | null;
-        };
-        SosAnswer: {
-            data: {
-                ticketId: number;
-            };
         };
         /**
          * @example {
@@ -3058,7 +3030,7 @@ export interface components {
          * @description Every code the API can return. The HTTP status for each is fixed (src/lib/errorCodes.js).
          * @enum {string}
          */
-        ErrorCode: "BAD_JSON" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "ACCOUNT_NOT_VERIFIED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_BANNED" | "ACCOUNT_DEACTIVATED" | "DRIVER_NOT_APPROVED" | "NOT_FOUND" | "UNKNOWN_SETTING" | "NOT_A_DRIVER" | "FILE_MISSING" | "ROUTE_NOT_FOUND" | "PHONE_ALREADY_REGISTERED" | "RIDE_NOT_EDITABLE" | "RIDE_NOT_AVAILABLE" | "ALREADY_REQUESTED" | "CANNOT_CANCEL" | "PAYMENT_METHOD_LOCKED" | "RIDE_LOCKED_AFTER_ACCEPTANCE" | "NOT_PENDING" | "RIDE_FULL" | "RIDE_ALREADY_STARTED" | "NOT_ACCEPTED" | "RIDE_NOT_STARTABLE" | "RIDE_NOT_IN_PROGRESS" | "NOT_IN_PROGRESS" | "ALREADY_ARRIVED" | "NOT_ARRIVED_YET" | "NOT_ON_BOARD" | "NOT_PAYABLE" | "CASH_CONFIRM_NOT_ALLOWED" | "PASSENGER_NOT_CONFIRMED" | "RATING_NOT_ALLOWED" | "CHAT_CLOSED" | "TICKET_CLOSED" | "MERGE_NOT_ALLOWED" | "NOT_DISPUTED" | "NOTHING_TO_REVERSE" | "INVALID_ACCOUNT_STATE" | "BAN_IS_PERMANENT" | "RIDE_NOT_CANCELLABLE" | "NO_LOCATION_YET" | "REQUEST_EXPIRED" | "NOT_REVERSIBLE" | "ALREADY_REVERSED" | "PAYOUT_NOT_ALLOWED" | "CLIQ_REFERENCE_USED" | "USERNAME_TAKEN" | "CANNOT_DEACTIVATE_SELF" | "ALREADY_INACTIVE" | "ITEM_CHANGED" | "ALREADY_APPLIED" | "PLATE_ALREADY_REGISTERED" | "RENEWAL_ALREADY_PENDING" | "VEHICLE_CHANGE_PENDING" | "ACCOUNT_HAS_ACTIVE_ITEMS" | "WALLET_NOT_EMPTY" | "CONFLICT" | "INVALID_STATE" | "IMMUTABLE" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "VALIDATION_FAILED" | "INVALID_PASSWORD" | "NOTHING_TO_VERIFY" | "DEPARTURE_OUT_OF_WINDOW" | "SEATS_OUT_OF_RANGE" | "STOP_DETOUR_TOO_LONG" | "ACTIVE_RIDE_LIMIT" | "BALANCE_BELOW_DRIVER_MINIMUM" | "SCHEDULE_OVERLAP" | "DATE_OUT_OF_RANGE" | "INVALID_RANGE" | "LOCATION_PERMISSION_REQUIRED" | "START_WINDOW_CLOSED" | "NO_ACCEPTED_BOOKING" | "TOO_FAR_FROM_PICKUP" | "NO_SHOW_TOO_EARLY" | "OWN_RIDE" | "DEPARTURE_TOO_SOON" | "ROUTE_DOES_NOT_MATCH" | "TOO_MANY_PENDING_REQUESTS" | "RIDE_PENDING_LIMIT" | "INSUFFICIENT_BALANCE" | "MESSAGE_TOO_LONG" | "NO_SHOW_DISPUTE_WINDOW_CLOSED" | "BOOKING_REQUIRED" | "SOS_NOT_AVAILABLE" | "RIDE_AFTER_REVERIFICATION" | "SEATS_BELOW_ACCEPTED" | "SEATS_CAN_ONLY_INCREASE" | "NO_ROUTE" | "TRANSFER_TIME_IN_FUTURE" | "MIN_BALANCE_MUST_REMAIN" | "AMOUNT_EXCEEDS_WITHDRAWABLE" | "BROADCAST_TOO_LATE" | "DOCUMENT_EXPIRED" | "TERMS_NOT_ACCEPTED" | "FILE_REQUIRED" | "SAME_PHONE" | "NEGATIVE_BALANCE" | "OTP_INVALID_OR_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OUTSIDE_JORDAN" | "LOGIN_LOCKED" | "RATE_LIMITED" | "OTP_RESEND_TOO_SOON" | "OTP_LIMIT_15MIN" | "OTP_LIMIT_DAY" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "ROUTING_UNAVAILABLE" | "GEOCODING_UNAVAILABLE" | "TILES_UNAVAILABLE" | "OTP_SEND_FAILED";
+        ErrorCode: "BAD_JSON" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "ACCOUNT_NOT_VERIFIED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_BANNED" | "ACCOUNT_DEACTIVATED" | "DRIVER_NOT_APPROVED" | "NOT_FOUND" | "UNKNOWN_SETTING" | "NOT_A_DRIVER" | "FILE_MISSING" | "ROUTE_NOT_FOUND" | "PHONE_ALREADY_REGISTERED" | "RIDE_NOT_EDITABLE" | "RIDE_NOT_AVAILABLE" | "ALREADY_REQUESTED" | "CANNOT_CANCEL" | "PAYMENT_METHOD_LOCKED" | "RIDE_LOCKED_AFTER_ACCEPTANCE" | "NOT_PENDING" | "RIDE_FULL" | "RIDE_ALREADY_STARTED" | "NOT_ACCEPTED" | "RIDE_NOT_STARTABLE" | "RIDE_NOT_IN_PROGRESS" | "NOT_IN_PROGRESS" | "ALREADY_ARRIVED" | "NOT_ARRIVED_YET" | "NOT_ON_BOARD" | "NOT_PAYABLE" | "CASH_CONFIRM_NOT_ALLOWED" | "PASSENGER_NOT_CONFIRMED" | "RATING_NOT_ALLOWED" | "CHAT_CLOSED" | "TICKET_CLOSED" | "MERGE_NOT_ALLOWED" | "NOT_DISPUTED" | "NOTHING_TO_REVERSE" | "INVALID_ACCOUNT_STATE" | "BAN_IS_PERMANENT" | "RIDE_NOT_CANCELLABLE" | "NO_LOCATION_YET" | "REQUEST_EXPIRED" | "NOT_REVERSIBLE" | "ALREADY_REVERSED" | "PAYOUT_NOT_ALLOWED" | "CLIQ_REFERENCE_USED" | "USERNAME_TAKEN" | "CANNOT_DEACTIVATE_SELF" | "ALREADY_INACTIVE" | "ITEM_CHANGED" | "ALREADY_APPLIED" | "PLATE_ALREADY_REGISTERED" | "RENEWAL_ALREADY_PENDING" | "VEHICLE_CHANGE_PENDING" | "ACCOUNT_HAS_ACTIVE_ITEMS" | "WALLET_NOT_EMPTY" | "CONFLICT" | "INVALID_STATE" | "IMMUTABLE" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "VALIDATION_FAILED" | "INVALID_PASSWORD" | "NOTHING_TO_VERIFY" | "DEPARTURE_OUT_OF_WINDOW" | "SEATS_OUT_OF_RANGE" | "STOP_DETOUR_TOO_LONG" | "ACTIVE_RIDE_LIMIT" | "BALANCE_BELOW_DRIVER_MINIMUM" | "SCHEDULE_OVERLAP" | "DATE_OUT_OF_RANGE" | "INVALID_RANGE" | "LOCATION_PERMISSION_REQUIRED" | "START_WINDOW_CLOSED" | "NO_ACCEPTED_BOOKING" | "TOO_FAR_FROM_PICKUP" | "NO_SHOW_TOO_EARLY" | "OWN_RIDE" | "DEPARTURE_TOO_SOON" | "ROUTE_DOES_NOT_MATCH" | "TOO_MANY_PENDING_REQUESTS" | "RIDE_PENDING_LIMIT" | "INSUFFICIENT_BALANCE" | "MESSAGE_TOO_LONG" | "NO_SHOW_DISPUTE_WINDOW_CLOSED" | "BOOKING_REQUIRED" | "RIDE_AFTER_REVERIFICATION" | "SEATS_BELOW_ACCEPTED" | "SEATS_CAN_ONLY_INCREASE" | "NO_ROUTE" | "TRANSFER_TIME_IN_FUTURE" | "MIN_BALANCE_MUST_REMAIN" | "AMOUNT_EXCEEDS_WITHDRAWABLE" | "BROADCAST_TOO_LATE" | "DOCUMENT_EXPIRED" | "TERMS_NOT_ACCEPTED" | "FILE_REQUIRED" | "SAME_PHONE" | "NEGATIVE_BALANCE" | "OTP_INVALID_OR_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OUTSIDE_JORDAN" | "LOGIN_LOCKED" | "RATE_LIMITED" | "OTP_RESEND_TOO_SOON" | "OTP_LIMIT_15MIN" | "OTP_LIMIT_DAY" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "ROUTING_UNAVAILABLE" | "GEOCODING_UNAVAILABLE" | "TILES_UNAVAILABLE" | "OTP_SEND_FAILED";
         ValidationDetail: {
             /** @example phone */
             path: string;
@@ -6031,7 +6003,7 @@ export interface operations {
                      *         "driverMinBalance": "5.00",
                      *         "matchRadiusKm": 1,
                      *         "ratesPerKm": {
-                     *           "electric": "0.040",
+                     *           "electric": "0.025",
                      *           "hybrid": "0.050"
                      *         },
                      *         "commissionPerRide": "0.10"
@@ -6044,11 +6016,12 @@ export interface operations {
                             driverMinBalance: components["schemas"]["Money"];
                             matchRadiusKm: number;
                             ratesPerKm: {
-                                /** @example 0.040 */
+                                /** @example 0.025 */
                                 electric?: string;
                                 /** @example 0.050 */
                                 hybrid?: string;
                             };
+                            /** @description The most a ride is charged; F56: never more than 20% of the fares the ride earned */
                             commissionPerRide: components["schemas"]["Money"];
                         };
                     };
@@ -10627,79 +10600,11 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    triggerSos: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "bookingId": 4,
-                 *       "lng": 35.861,
-                 *       "lat": 32.003
-                 *     }
-                 */
-                "application/json": {
-                    bookingId?: number;
-                    rideId?: number;
-                    lng?: number;
-                    lat?: number;
-                    /**
-                     * Format: date-time
-                     * @description When the button was pressed on the phone
-                     */
-                    occurredAt?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description The same emergency was already reported in the last 120 seconds */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "ticketId": 1
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["SosAnswer"];
-                };
-            };
-            /** @description A new SOS ticket */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SosAnswer"];
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            /** @description VALIDATION_FAILED, OUTSIDE_JORDAN or SOS_NOT_AVAILABLE */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
     supportQueue: {
         parameters: {
             query?: {
                 status?: "open" | "on_hold" | "escalated" | "resolved" | "merged";
-                category?: "ride_dispute" | "payment_issue" | "cash_dispute" | "no_show_dispute" | "account_problem" | "sos" | "system_review";
+                category?: "ride_dispute" | "payment_issue" | "cash_dispute" | "no_show_dispute" | "account_problem" | "system_review";
                 priority?: "normal" | "high";
                 page?: components["parameters"]["Page"];
                 pageSize?: components["parameters"]["PageSize"];
@@ -12347,7 +12252,6 @@ export interface operations {
                      *         "overdueTopups": 1,
                      *         "pendingWithdrawals": 1,
                      *         "openTickets": 1,
-                     *         "openSos": 1,
                      *         "openDisputes": 1
                      *       }
                      *     }
@@ -12359,7 +12263,6 @@ export interface operations {
                             overdueTopups: number;
                             pendingWithdrawals: number;
                             openTickets: number;
-                            openSos: number;
                             openDisputes: number;
                         };
                     };

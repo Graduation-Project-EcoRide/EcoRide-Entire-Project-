@@ -1,0 +1,143 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, type Page } from '@playwright/test';
+import { API_URL, SEED_ADMINS, SEED_PASSWORD, TOKENS_FILE, TOKEN_STORAGE_KEY, type SeedRole } from './config';
+
+const ADMIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The signed-in admin as the API answers it. */
+export interface AdminMe {
+  id: number;
+  fullName: string;
+  username: string;
+  role: string;
+}
+
+/** The token of a seed admin, signed in once by the global setup (a sign-in costs one of the 20 the backend allows per 15 minutes). */
+export function tokenFor(role: SeedRole): string {
+  const tokens = JSON.parse(fs.readFileSync(path.join(ADMIN_DIR, TOKENS_FILE), 'utf8')) as Record<string, string>;
+  const token = tokens[role];
+  if (token === undefined) throw new Error(`No saved token for ${role}.`);
+  return token;
+}
+
+/** Signs an admin in through the API. Costs one sign-in of the limit, so tests use `tokenFor` unless they test the sign-in itself. */
+export async function apiLogin(username: string, password: string): Promise<{ status: number; token: string | null }> {
+  const response = await fetch(`${API_URL}/api/v1/admin/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!response.ok) return { status: response.status, token: null };
+  return { status: response.status, token: ((await response.json()) as { data: { token: string } }).data.token };
+}
+
+/** The token of the seed passenger. */
+export function passengerToken(): string {
+  const tokens = JSON.parse(fs.readFileSync(path.join(ADMIN_DIR, TOKENS_FILE), 'utf8')) as Record<string, string>;
+  const token = tokens.passenger;
+  if (token === undefined) throw new Error('No saved token for the passenger.');
+  return token;
+}
+
+export interface Counts {
+  pendingVerificationItems: number;
+  pendingTopups: number;
+  overdueTopups: number;
+  pendingWithdrawals: number;
+  openTickets: number;
+  openDisputes: number;
+}
+
+/** The dashboard counts as the server has them now (what the badges must come to). */
+export async function apiCounts(role: SeedRole): Promise<Counts> {
+  const response = await fetch(`${API_URL}/api/v1/admin/dashboard/counts`, { headers: { Authorization: `Bearer ${tokenFor(role)}` } });
+  if (!response.ok) throw new Error(`GET /admin/dashboard/counts answered HTTP ${response.status}.`);
+  return ((await response.json()) as { data: Counts }).data;
+}
+
+// a 1x1 PNG: the smallest valid proof of a transfer
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+let reference = 0;
+
+/** The passenger submits a CliQ top-up, as the mobile app does: the Finance queue grows and the backend tells the Finance admins. */
+export async function submitTopup(amount = '5.00'): Promise<void> {
+  const form = new FormData();
+  form.append('amount', amount);
+  form.append('cliqReference', `CQ-E2E-${Date.now()}-${(reference += 1)}`);
+  form.append('transferAt', new Date(Date.now() - 60_000).toISOString());
+  form.append('proof', new Blob([PNG], { type: 'image/png' }), 'proof.png');
+  const response = await fetch(`${API_URL}/api/v1/wallet/topups`, { method: 'POST', headers: { Authorization: `Bearer ${passengerToken()}` }, body: form });
+  if (response.status !== 201) throw new Error(`Submitting the top-up failed (HTTP ${response.status}): ${await response.text()}`);
+}
+
+/** The passenger opens a support ticket (an account problem needs no booking). */
+export async function submitTicket(): Promise<void> {
+  const response = await fetch(`${API_URL}/api/v1/support/tickets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passengerToken()}` },
+    body: JSON.stringify({ category: 'account_problem', description: 'E2E: a ticket raised while the admin website is open.' }),
+  });
+  if (response.status !== 201) throw new Error(`Opening the ticket failed (HTTP ${response.status}): ${await response.text()}`);
+}
+
+export async function apiMeStatus(token: string): Promise<number> {
+  return (await fetch(`${API_URL}/api/v1/admin/me`, { headers: { Authorization: `Bearer ${token}` } })).status;
+}
+
+export async function apiMe(token: string): Promise<AdminMe> {
+  const response = await fetch(`${API_URL}/api/v1/admin/me`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error(`GET /admin/me answered HTTP ${response.status}.`);
+  return ((await response.json()) as { data: AdminMe }).data;
+}
+
+/** A Super Admin makes a throwaway admin, so a test that revokes or changes its credentials never touches the seed admins. */
+export async function createAdmin(username: string, role: SeedRole, password = SEED_PASSWORD): Promise<void> {
+  const response = await fetch(`${API_URL}/api/v1/admin/admins`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenFor('super_admin')}` },
+    body: JSON.stringify({ fullName: `E2E ${username}`, username, password, role }),
+  });
+  if (response.status !== 201) throw new Error(`Creating the admin ${username} failed (HTTP ${response.status}): ${await response.text()}`);
+}
+
+/**
+ * Opens the website already signed in, as if the admin had signed in earlier in this tab: the token goes into sessionStorage (where
+ * the website keeps it) and the page is loaded again. Nothing is injected on later loads, so a test can log out and refresh.
+ */
+/**
+ * Resolves when the page has opened its live connection to the server. Events are not replayed, so a test that makes something happen
+ * must wait for this first. (Socket.io connects over polling and then upgrades to a WebSocket: the upgrade comes after the connection.)
+ */
+export function liveConnection(page: Page): Promise<unknown> {
+  return page.waitForEvent('websocket', { predicate: (socket) => socket.url().includes('/socket.io/') });
+}
+
+export async function openAs(page: Page, token: string, route = '/'): Promise<void> {
+  await page.goto('/sign-in');
+  await page.evaluate(([key, value]) => { sessionStorage.setItem(key as string, value as string); }, [TOKEN_STORAGE_KEY, token]);
+  await page.goto(route);
+}
+
+/** Signs in through the sign-in page, like an admin does. */
+export async function signInThroughThePage(page: Page, username: string, password: string): Promise<void> {
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+export const seedUsername = (role: SeedRole): string => SEED_ADMINS[role];
+
+/** Runs axe-core in the real browser (colour contrast included, which jsdom cannot measure) and fails on any violation. */
+export async function expectNoAxeViolations(page: Page): Promise<void> {
+  const source = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+  await page.evaluate(source); // defines window.axe
+  const violations = await page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string; help: string; nodes: { target: unknown[] }[] }[] }> } }).axe;
+    const results = await axe.run();
+    return results.violations.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  });
+  expect(violations).toEqual([]);
+}

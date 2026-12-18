@@ -59,10 +59,21 @@ export function formatTime(iso: string, rtl: boolean, seconds = false): string {
   }
 }
 
-/** The fare estimated for a whole route: the rate per km (3 decimals, "0.040") times the kilometres, in JOD with 2 decimals. */
+/** The energy cost of a whole route: the rate per km (3 decimals, "0.025") times the kilometres, in JOD with 2 decimals. */
 export function estimateFare(ratePerKm: string, distanceKm: number): string {
   const millisPerKm = Math.round(Number(ratePerKm) * 1000);
   const cents = Math.round((millisPerKm * distanceKm) / 10);
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+}
+
+/**
+ * The most one passenger pays for `distanceKm` of a route at `ratePerKm` (FR21 maximum, F56): half the cost (only the driver and this
+ * passenger share it), rounded to the nearest 0.05 with halves up, never below 0.05. The same rule as the backend's fareRange.
+ */
+export function maxPassengerShare(ratePerKm: string, distanceKm: number): string {
+  const millisPerKm = Math.round(Number(ratePerKm) * 1000);
+  const halfCents = (millisPerKm * Math.round(distanceKm * 100)) / 2000; // hundredths of a km x thousandths of a JOD -> cents
+  const cents = Math.max(Math.floor((halfCents * 2 + 5) / 10) * 5, 5);
   return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 }
 

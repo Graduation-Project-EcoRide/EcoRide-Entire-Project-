@@ -54,7 +54,7 @@ async function dropOffRider(conn, { bookingId, kmAtDropoff = null, now }) {
 //  3. Fares are computed over ALL the ride's riders (those dropped off earlier too, because they shared legs), and only the riders still
 //     on board are updated: completed, fare set, payment_status 'unpaid'.
 //  4. Wallet fares are charged. A passenger who cannot pay stays unpaid with the hold; cash bookings wait for the confirmations.
-//  5. The commission is charged once if at least one booking completed.
+//  5. The commission is charged once if at least one booking completed: the setting, at most 20% of the ride's fares (F56).
 //  6. Any GPS fallback or route-length use is added to the ride's open system_review ticket (created if there is none).
 //  7. The ride is ended.
 // Returns the details. Throws CompletionError NOT_FOUND / NOT_IN_PROGRESS (nothing changed).
@@ -87,7 +87,9 @@ async function completeRide(conn, rideId, endedBy, actualKm, now) {
     if (fare.fallback) notes.push(fallbackLine({ bookingId: b.id, kmAtPickup: b.km_at_pickup, kmAtDropoff: dropKm }));
   }
 
-  const commissionCents = bookings.length > 0 ? await walletRepo.chargeCommission(conn, { driverId: ride.driver_id, rideId, now }) : null;
+  // the fares of every rider of the ride (those dropped off earlier too): the commission is capped by what the ride earned (F56)
+  const faresCents = fares.reduce((sum, f) => sum + f.fareCents, 0);
+  const commissionCents = bookings.length > 0 ? await walletRepo.chargeCommission(conn, { driverId: ride.driver_id, rideId, faresCents, now }) : null;
   if (routeLengthUsed) notes.push(`ROUTE_LENGTH_USED ride ${rideId}: actual_km missing, route length ${km.toFixed(2)} km used`);
   let noteTicketId = null;
   for (const line of notes) noteTicketId = await ticketRepo.addSystemReviewNote(conn, { rideId, driverId: ride.driver_id, line, now });

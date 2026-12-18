@@ -50,7 +50,7 @@ describe('public settings (F34)', () => {
   test('any signed-in user reads them; no token or an admin token is refused', async () => {
     const res = await api().get('/api/v1/settings/public').set({ Authorization: `Bearer ${await ctx.userToken(KHALED)}` });
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ depositJod: '1.00', driverMinBalance: '5.00', matchRadiusKm: 1, ratesPerKm: { electric: '0.040', hybrid: '0.050' }, commissionPerRide: '0.10' });
+    expect(res.body.data).toEqual({ depositJod: '1.00', driverMinBalance: '5.00', matchRadiusKm: 1, ratesPerKm: { electric: '0.025', hybrid: '0.050' }, commissionPerRide: '0.10' });
     expect((await api().get('/api/v1/settings/public')).status).toBe(401);
     expect((await api().get('/api/v1/settings/public').set(await sup())).status).toBe(401);
   });
@@ -153,16 +153,16 @@ describe('settings', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       commission_per_ride: '0.10', driver_min_balance: '5.00', ef_electric: '0.080', ef_hybrid: '0.110', ef_petrol: '0.170',
-      match_radius_km: '1', rate_per_km_electric: '0.040', rate_per_km_hybrid: '0.050',
+      match_radius_km: '1', rate_per_km_electric: '0.025', rate_per_km_hybrid: '0.050',
     });
   });
 
   test('a valid change returns the previous value and is audited with old, new and the reason', async () => {
     const res = await put('rate_per_km_electric', { value: '0.045', reason: 'Price update' });
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ key: 'rate_per_km_electric', value: '0.045', previous: '0.040' });
+    expect(res.body.data).toEqual({ key: 'rate_per_km_electric', value: '0.045', previous: '0.025' });
     const [[row]] = await ctx.pool.query("SELECT admin_id, target_type, reason FROM audit_log WHERE action = 'update_setting' ORDER BY id DESC LIMIT 1");
-    expect(row).toEqual({ admin_id: SUPER, target_type: 'setting', reason: 'rate_per_km_electric: 0.040 -> 0.045. Price update' });
+    expect(row).toEqual({ admin_id: SUPER, target_type: 'setting', reason: 'rate_per_km_electric: 0.025 -> 0.045. Price update' });
     expect((await put('match_radius_km', { value: '1.5', reason: 'Wider matching' })).status).toBe(200);
     expect((await put('rate_per_km_hybrid', { value: 0.05, reason: 'A number is fine too' })).body.data).toEqual({ key: 'rate_per_km_hybrid', value: '0.05', previous: '0.050' });
     expect((await put('commission_per_ride', { value: '0', reason: 'Free month' })).status).toBe(200); // 0 is allowed for the commission

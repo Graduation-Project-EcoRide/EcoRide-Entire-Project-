@@ -83,8 +83,11 @@ describe('fareRange (FR21), results in cents', () => {
   test('both ends round to the nearest 0.05, halves up', () => {
     expect(fareRange(3.3, '0.040', 3)).toEqual({ min: 5, max: 5 }); // 3.3 c and 6.6 c -> 5 and 5
     expect(fareRange(1, '0.050', 1)).toEqual({ min: 5, max: 5 }); // 2.5 c: a half rounds up
-    expect(fareRange(0.5, '0.050', 1)).toEqual({ min: 0, max: 0 }); // 1.25 c rounds down
-    expect(fareRange(0, '0.040', 3)).toEqual({ min: 0, max: 0 });
+    // F56: 1.25 c would round down to 0; a fare is never below 0.05, so neither end is either
+    expect(fareRange(0.5, '0.050', 1)).toEqual({ min: 5, max: 5 });
+    expect(fareRange(0, '0.040', 3)).toEqual({ min: 5, max: 5 });
+    expect(fareRange(1, '0.025', 3)).toEqual({ min: 5, max: 5 }); // 0.6 c and 1.25 c, both raised to 0.05
+    expect(fareRange(10, '0.025', 3)).toEqual({ min: 5, max: 15 }); // 6.25 c -> 5; 12.5 c -> 15 (a half rounds up)
     expect(fareRange(7.5, '0.040', 3)).toEqual({ min: 10, max: 15 }); // 30 c total: 7.5 c is a half, so it rounds up to 10; 15 c stays
   });
 

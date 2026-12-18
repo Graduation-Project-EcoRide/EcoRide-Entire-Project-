@@ -269,11 +269,10 @@ CREATE TABLE support_ticket (
   user_id        INT NOT NULL,
   ride_id        INT NULL,
   booking_id     INT NULL,
-  category       ENUM('ride_dispute','payment_issue','cash_dispute','no_show_dispute','account_problem','sos','system_review') NOT NULL,
+  category       ENUM('ride_dispute','payment_issue','cash_dispute','no_show_dispute','account_problem','system_review') NOT NULL,
   priority       ENUM('normal','high') NOT NULL DEFAULT 'normal',
   description    TEXT NOT NULL,
   evidence_path  VARCHAR(255) NULL,
-  location       POINT NULL SRID 4326,
   status         ENUM('open','on_hold','escalated','resolved','merged') NOT NULL DEFAULT 'open',
   merged_into_id INT NULL,
   resolved_by    INT NULL,
@@ -288,8 +287,6 @@ CREATE TABLE support_ticket (
   CONSTRAINT fk_ticket_merged   FOREIGN KEY (merged_into_id) REFERENCES support_ticket (id),
   CONSTRAINT fk_ticket_resolver FOREIGN KEY (resolved_by)    REFERENCES `admin` (id),
   CONSTRAINT chk_ticket_merged   CHECK ((status = 'merged') = (merged_into_id IS NOT NULL)),
-  CONSTRAINT chk_ticket_location CHECK (location IS NULL OR category = 'sos'),
-  CONSTRAINT chk_ticket_sos      CHECK (category <> 'sos' OR priority = 'high'),
   CONSTRAINT chk_ticket_resolved CHECK (status <> 'resolved' OR (resolved_by IS NOT NULL AND resolution IS NOT NULL))
 ) ENGINE=InnoDB;
 
@@ -319,8 +316,10 @@ CREATE TABLE setting (
 
 -- Starting estimates. The admin can change every value below.
 -- The 1 JOD deposit is NOT a setting: it is the backend constant DEPOSIT_JOD.
+-- Rates (F56, energy cost, December 2026): electric about 18 kWh/100 km from the wall x about 0.14 JOD/kWh (EMRC EV tariffs: home
+-- 0.108-0.160, public about 0.17 with the station fee) = 0.025; hybrid about 5 L/100 km x JD 1.030 (90 octane) = 0.050.
 INSERT INTO setting (setting_key, setting_value) VALUES
-  ('rate_per_km_electric', '0.040'),
+  ('rate_per_km_electric', '0.025'),
   ('rate_per_km_hybrid',   '0.050'),
   ('ef_petrol',            '0.170'),
   ('ef_hybrid',            '0.110'),

@@ -1,5 +1,6 @@
 // Phase 11: the fare calculation (pure functions, no database).
 const { computeFares, depositBackCents, segmentOf } = require('../src/services/fare');
+const { fareRange } = require('../src/services/matching');
 
 const fareOf = (res, id) => res.find(r => r.bookingId === id);
 const rider = (bookingId, kmAtPickup, kmAtDropoff, plannedKm) => ({ bookingId, kmAtPickup, kmAtDropoff, plannedKm });
@@ -49,8 +50,14 @@ describe('one rider on the ride', () => {
     expect(fares([rider(1, 7, 17, 10)])[0].fareCents).toBe(fares([rider(1, 0, 10, 10)])[0].fareCents);
   });
 
-  test('a zero-length ride is free', () => {
-    expect(fares([rider(1, 4, 4, 10)])[0].fareCents).toBe(0);
+  test('a zero-length trip pays the minimum fare, never 0 (F56)', () => {
+    expect(fares([rider(1, 4, 4, 10)])[0].fareCents).toBe(5);
+  });
+
+  test('a share that rounds to 0 is raised to the 0.05 minimum, still under the cap (F56)', () => {
+    const [f] = computeFares({ ratePerKm: '0.025', seatsTotal: 3, riders: [rider(1, 0, 1, 1)] }); // 1 km: 1.25 c rounds to 0
+    expect(f.fareCents).toBe(5);
+    expect(f.fareCents).toBeLessThanOrEqual(fareRange(1, '0.025', 3).max);
   });
 });
 

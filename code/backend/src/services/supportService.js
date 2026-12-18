@@ -1,11 +1,9 @@
-// Support requests and the SOS button, user side (UC-08, UC-25, FR22, FR23, FR26, F32). The Support admin's work on tickets is phase B23.
+// Support requests, user side (UC-08, FR22, FR23; the SOS button was removed, F57). The Support admin's work on tickets is phase B23.
 const { AppError } = require('../lib/errors');
 const { iso } = require('../lib/serialize');
 const { withTransaction } = require('../db/tx');
 const ticketRepo = require('../db/ticketRepo');
-const userRepo = require('../db/userRepo');
 const EVENTS = require('../sockets/events');
-const { SOS_DEDUP_SEC } = require('../config/rules');
 
 const notFound = () => new AppError('NOT_FOUND', 'Not found.');
 
@@ -84,47 +82,4 @@ async function getTicket(deps, userId, ticketId) {
   return { ...toListItem(t), description: t.description, rideId: t.ride_id, bookingId: t.booking_id, mergedIntoId: t.merged_into_id, hasEvidence: Boolean(t.evidence_path) };
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// SOS (UC-25, FR26, F32)
-// ---------------------------------------------------------------------------------------------------------------------
-
-// Allowed for a passenger whose booking is accepted or on board (given as bookingId), or the driver of a ride in progress (given as rideId).
-// The phone call to 911 is made by the app. A second press for the same booking or ride within 120 seconds returns the first ticket.
-// Returns { ticketId, created, notifications }.
-async function triggerSos(deps, userId, { bookingId = null, rideId = null, lng, lat, occurredAt }, now) {
-  const refuse = () => new AppError('SOS_NOT_AVAILABLE', 'SOS is available during an accepted or ongoing trip.');
-  const out = await withTransaction(deps.pool, async conn => {
-    // The user row is locked before anything is read, so two presses at the same moment run one after the other and the second sees the first ticket.
-    await conn.query('SELECT id FROM `user` WHERE id = ? FOR UPDATE', [userId]);
-
-    let role, ride;
-    if (bookingId !== null) {
-      const b = await bookingOf(conn, userId, bookingId);
-      if (!b || b.role !== 'passenger' || !['accepted', 'on_board'].includes(b.status)) throw refuse();
-      role = 'passenger'; ride = b.ride_id;
-    } else {
-      const [rows] = await conn.query('SELECT driver_id, status FROM ride WHERE id = ?', [rideId]);
-      if (!rows.length || rows[0].driver_id !== userId || rows[0].status !== 'in_progress') throw refuse();
-      role = 'driver'; ride = rideId;
-    }
-
-    const since = new Date(now.getTime() - SOS_DEDUP_SEC * 1000);
-    const existing = await ticketRepo.recentSos(conn, { userId, bookingId, rideId: bookingId === null ? ride : null, since });
-    if (existing) return { ticketId: existing.id, created: false };
-
-    const user = await userRepo.findById(conn, userId);
-    const at = (occurredAt || now).toISOString();
-    const location = lng !== undefined ? [lng, lat] : null; // UC-25 4a: without a location the ticket still opens
-    const ticketId = await ticketRepo.create(conn, {
-      userId, rideId: ride, bookingId, category: 'sos', priority: 'high', location, now,
-      description: `SOS pressed by ${role} ${user.full_name} at ${at}. Booking ${bookingId ?? '-'} / ride ${ride}.` });
-    return { ticketId, created: true, ride, location };
-  });
-
-  const notifications = out.created
-    ? [{ to: 'admins', roles: ['support'], event: EVENTS.ADMIN_SOS, payload: { ticketId: out.ticketId, userId, rideId: out.ride, bookingId, location: out.location ? { lng: out.location[0], lat: out.location[1] } : null } }]
-    : [];
-  return { ticketId: out.ticketId, created: out.created, notifications };
-}
-
-module.exports = { createTicket, listMine, getTicket, triggerSos };
+module.exports = { createTicket, listMine, getTicket };

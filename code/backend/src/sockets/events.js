@@ -18,6 +18,5 @@ module.exports = Object.freeze({
   ADMIN_TOPUP: 'admin:topup_submitted', // B11
   ADMIN_WITHDRAWAL: 'admin:withdrawal_requested', // B11
   ADMIN_TICKET: 'admin:ticket', // B20, B22
-  ADMIN_SOS: 'admin:sos', // B22
   ADMIN_FLAG: 'admin:flag', // B17, B26
 });

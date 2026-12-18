@@ -50,7 +50,7 @@ describe('rideRepo.create', () => {
     const before = await newRide(c);
     await settingRepo.update(c, 'rate_per_km_electric', '0.099');
     const after = await newRide(c);
-    expect((await rideRepo.findById(c, before)).rate_per_km).toBe('0.040');
+    expect((await rideRepo.findById(c, before)).rate_per_km).toBe('0.025');
     expect((await rideRepo.findById(c, after)).rate_per_km).toBe('0.099');
   }));
 
@@ -549,5 +549,5 @@ describe('ratingSummary', () => {
 test('the seeded database is unchanged after all rollbacks', async () => {
   const [[r]] = await pool.query(`SELECT (SELECT COUNT(*) FROM ride) AS rides, (SELECT COUNT(*) FROM booking) AS bookings,
     (SELECT setting_value FROM setting WHERE setting_key = 'rate_per_km_electric') AS rate, (SELECT COUNT(*) FROM driver_profile WHERE pending_vehicle IS NOT NULL) AS pending`);
-  expect(r).toEqual({ rides: 10, bookings: 16, rate: '0.040', pending: 1 });
+  expect(r).toEqual({ rides: 10, bookings: 16, rate: '0.025', pending: 1 });
 });

@@ -64,7 +64,7 @@ test('with 4.00 JOD a ride is refused and the wallet says why; after one more JO
   await topUp(s, user, 1);
   expect(await wallet(s, user)).toMatchObject({ balance: '5.00', canOfferRides: true });
   const ride = await createRide(s, user, { departIn: 3 * HOUR, seats: 3 });
-  expect(ride).toMatchObject({ status: 'available', seatsTotal: 3, seatsAvailable: 3, vehicleType: 'electric', ratePerKm: '0.040' });
+  expect(ride).toMatchObject({ status: 'available', seatsTotal: 3, seatsAvailable: 3, vehicleType: 'electric', ratePerKm: '0.025' });
   expect(ride.route.length).toBeGreaterThanOrEqual(2);
   expect(ride.distanceKm).toBeGreaterThan(5);
   const mine = await s.get(user.token, '/rides/mine');

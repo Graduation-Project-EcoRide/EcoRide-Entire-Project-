@@ -1,0 +1,27 @@
+/** The ports of the end-to-end stack. They differ from the development ports (3000 and 5173), so a test run never disturbs a dev server. */
+export const API_PORT = 3100;
+export const WEB_PORT = 5174;
+export const API_URL = `http://localhost:${API_PORT}`;
+export const WEB_URL = `http://localhost:${WEB_PORT}`;
+
+/** The seed admins of code/DataBase/seed.sql (password Test@1234, test data for ecoride_test only). */
+export const SEED_PASSWORD = 'Test@1234';
+export const SEED_ADMINS = {
+  super_admin: 'super',
+  support: 'support',
+  finance: 'finance',
+  verification: 'verification',
+} as const;
+export type SeedRole = keyof typeof SEED_ADMINS;
+
+/** The seed passenger (Sara, `0791000003`) who plays "the phone" in the live tests: what she submits reaches the admin website. */
+export const SEED_PASSENGER = { phone: '0791000003', password: SEED_PASSWORD };
+
+/** The deactivated seed admin ('Former Support'): the sign-in must refuse it. */
+export const DEACTIVATED_ADMIN = 'support_old';
+
+/** Where the setup keeps the tokens of the four seed admins (git-ignored). The backend allows 20 sign-ins per 15 minutes per address, so a run signs each in once. */
+export const TOKENS_FILE = 'e2e/.auth/tokens.json';
+
+/** Where the website keeps the token (src/features/auth/tokenStorage.ts). */
+export const TOKEN_STORAGE_KEY = 'ecoride.admin.token';

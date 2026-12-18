@@ -172,28 +172,25 @@ describe('ratings', () => {
 });
 
 describe('support tickets', () => {
-  test('create: an SOS is always high priority and may carry a location; other tickets are normal unless said otherwise', () => t(async c => {
-    const sos = await ticketRepo.create(c, { userId: 3, rideId: 3, bookingId: 4, category: 'sos', priority: 'normal', description: 'Please help', location: [35.86, 32.003], now: NOW });
-    expect(await ticketRepo.findById(c, sos)).toMatchObject({ category: 'sos', priority: 'high', status: 'open', location_wkt: 'POINT(35.86 32.003)', user_id: 3, ride_id: 3, booking_id: 4 });
+  test('create: tickets are normal priority unless said otherwise', () => t(async c => {
     const normal = await ticketRepo.create(c, { userId: 3, category: 'payment_issue', description: 'Charged twice' });
-    expect(await ticketRepo.findById(c, normal)).toMatchObject({ priority: 'normal', location_wkt: null, ride_id: null });
+    expect(await ticketRepo.findById(c, normal)).toMatchObject({ priority: 'normal', ride_id: null });
     const high = await ticketRepo.create(c, { userId: 3, category: 'ride_dispute', priority: 'high', description: 'Urgent', evidencePath: 'evidence/a.jpg' });
     expect(await ticketRepo.findById(c, high)).toMatchObject({ priority: 'high', evidence_path: 'evidence/a.jpg' });
     expect(await ticketRepo.findById(c, 999999)).toBeNull();
   }));
 
-  test('a location on a non-SOS ticket, an unknown category, an empty description and an unknown user are refused', () => t(async c => {
-    await expect(ticketRepo.create(c, { userId: 3, category: 'payment_issue', description: 'x', location: [35.9, 31.9] })).rejects.toMatchObject({ code: 'INVALID_STATE', constraint: 'chk_ticket_location' });
+  test('an unknown category, an empty description and an unknown user are refused', () => t(async c => {
     await expect(ticketRepo.create(c, { userId: 3, category: 'complaint', description: 'x' })).rejects.toThrow(RangeError);
-    await expect(ticketRepo.create(c, { userId: 3, category: 'sos', description: ' ' })).rejects.toThrow(RangeError);
-    await expect(ticketRepo.create(c, { userId: 999999, category: 'sos', description: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND_REF' });
+    await expect(ticketRepo.create(c, { userId: 3, category: 'payment_issue', description: ' ' })).rejects.toThrow(RangeError);
+    await expect(ticketRepo.create(c, { userId: 999999, category: 'payment_issue', description: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND_REF' });
   }));
 
-  test('the queue: SOS and high priority first, then oldest first; resolved and merged tickets are left out', () => t(async c => {
+  test('the queue: high priority first, then oldest first; resolved and merged tickets are left out', () => t(async c => {
     const q = await ticketRepo.queue(c);
-    expect(q.map(x => x.id)).toEqual([3, 1, 2, 4]); // seeded SOS (escalated) first, then 20 Oct, 16 Nov, 19 Nov
-    expect(q[0]).toMatchObject({ category: 'sos', priority: 'high', status: 'escalated', full_name: 'Sara Khalil', phone: '+962791000003' });
-    const newer = await ticketRepo.create(c, { userId: 4, category: 'sos', description: 'Another SOS', now: new Date('2040-01-01T00:00:00Z') });
+    expect(q.map(x => x.id)).toEqual([3, 1, 2, 4]); // seeded high-priority ticket (escalated) first, then 20 Oct, 16 Nov, 19 Nov
+    expect(q[0]).toMatchObject({ category: 'ride_dispute', priority: 'high', status: 'escalated', full_name: 'Sara Khalil', phone: '+962791000003' });
+    const newer = await ticketRepo.create(c, { userId: 4, category: 'payment_issue', priority: 'high', description: 'Another urgent one', now: new Date('2040-01-01T00:00:00Z') });
     const newest = await ticketRepo.create(c, { userId: 4, category: 'payment_issue', description: 'later', now: new Date('2040-01-02T00:00:00Z') });
     expect((await ticketRepo.queue(c)).map(x => x.id)).toEqual([3, newer, 1, 2, 4, newest]); // every high-priority ticket before any normal one
   }));

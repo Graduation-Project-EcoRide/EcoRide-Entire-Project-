@@ -149,10 +149,14 @@ async function payCompensation(conn, { driverId, passengerId, bookingId, now }) 
   await addToBalance(conn, passengerId, LATE_COMPENSATION);
 }
 
-// Commission for a completed ride: driver commission -C (the setting at this moment), with ride_id.
-// A second call for the same ride gives CONFLICT (uq_wt_commission_ride). Returns the amount charged, in cents.
-async function chargeCommission(conn, { driverId, rideId, now }) {
-  const cents = toCents(await settingRepo.get(conn, 'commission_per_ride'));
+// Commission for a completed ride: driver commission -C (the setting at this moment), with ride_id, but never more than
+// RIDE_FEE_CAP_PERCENT of the fares the ride earned (`faresCents`, F56; rounded down to the cent), so the commission never takes
+// most of what a short ride paid the driver. A second call for the same ride gives CONFLICT (uq_wt_commission_ride). Returns the
+// amount charged, in cents (0: nothing charged, no row).
+async function chargeCommission(conn, { driverId, rideId, faresCents, now }) {
+  if (!Number.isSafeInteger(faresCents) || faresCents < 0) throw new TypeError('faresCents must be the integer cents the ride earned');
+  const cents = Math.min(toCents(await settingRepo.get(conn, 'commission_per_ride')), Math.floor((faresCents * rules.RIDE_FEE_CAP_PERCENT) / 100));
+  if (cents <= 0) return 0;
   await insertRow(conn, { userId: driverId, rideId, type: 'commission', amountCents: -cents, now });
   await addToBalance(conn, driverId, -cents);
   return cents;

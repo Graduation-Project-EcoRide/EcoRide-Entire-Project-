@@ -82,9 +82,9 @@ describe('revenue', () => {
 
   test('a new ride completed through the real flow adds the commission from the setting at that moment', () => t(async c => {
     await settingRepo.update(c, 'commission_per_ride', '0.12');
-    const { rideId } = await S.rideInProgress(c, [{ plannedKm: 10 }], { rate: '0.100' });
+    const { rideId } = await S.rideInProgress(c, [{ plannedKm: 20 }], { rate: '0.100' }); // a fare of 1.00, so the cap (20%) is above the setting
     const when = d('2031-06-01T10:45:00Z');
-    await completeRide(c, rideId, 'driver', '10.00', when);
+    await completeRide(c, rideId, 'driver', '20.00', when);
     expect(await reportRepo.revenue(c, d('2031-06-01T00:00:00Z'), d('2031-06-02T00:00:00Z'))).toMatchObject({ revenueCents: 12, ridesCharged: 1 });
     expect((await reportRepo.revenue(c, ...ALL)).revenueCents).toBe(50); // the seed period is unchanged
   }));
