@@ -130,9 +130,9 @@ Sign in with a seed admin, for example `super`, `support`, `finance` or `verific
 
 - Backend: [`code/backend/README.md`](code/backend/README.md), the OpenAPI file [`code/backend/docs/openapi.yaml`](code/backend/docs/openapi.yaml) and the Socket.io events [`code/backend/docs/socket-events.md`](code/backend/docs/socket-events.md).
 - Database: [`code/DataBase/README.md`](code/DataBase/README.md) and the [ERD](code/DataBase/Schema%20diagram.md).
-- Plans and decisions: [`documentation/`](documentation).
+- Plans and decisions: [`documentation/`](documentation). What is still to do: [`documentation/PENDING_WORK.md`](documentation/PENDING_WORK.md). Finished plans: [`documentation/Archive/`](documentation/Archive).
 - Mobile app: [`code/frontend/docs`](code/frontend/docs).
-- Admin website: [`code/admin/README.md`](code/admin/README.md) and its plan [`documentation/admin-roadmap.md`](documentation/admin-roadmap.md).
+- Admin website: [`code/admin/README.md`](code/admin/README.md) and its plan [`documentation/Archive/admin-roadmap.md`](documentation/Archive/admin-roadmap.md).
 
 ## Troubleshooting
 

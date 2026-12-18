@@ -2,7 +2,7 @@
 
 The database layer of EcoRide: the schema, the test data, the consistency checks, and the tools to rebuild and test them. The data-access code that uses it is in `code/backend/src/db`, `src/services` and `src/jobs`.
 
-- **Design:** `Schema diagram.md` (12 tables) is the source of truth. `schema.sql` adds keys, enums, CHECKs, indexes, triggers and the 8 starting settings. The plan and every owner decision are in `documentation/database-roadmap.md`.
+- **Design:** `Schema diagram.md` (12 tables) is the source of truth. `schema.sql` adds keys, enums, CHECKs, indexes, triggers and the 8 starting settings. The plan and every owner decision are in `documentation/Archive/database-roadmap.md`.
 - **Engine:** MySQL 8.0.46 for development, MySQL 8.4 LTS tested once before deployment (see "Running on MySQL 8.4").
 
 ## What is in this folder

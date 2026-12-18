@@ -2,7 +2,7 @@
 
 The server side of EcoRide: a REST API (`/api/v1`) built with Node.js and Express 5 on top of the MySQL database layer (`src/db`, `src/services`, `src/jobs`), with Socket.io (live tracking, chat, admin alerts), push notifications (FCM), the self-hosted maps (OSRM routing, Nominatim addresses) and a scheduler (node-cron) for the timed rules. The interactive API documentation is served at `/api/docs`.
 
-- **The plan:** `documentation/backend-roadmap.md`. Read its rules and Part C before changing anything.
+- **The plan:** `documentation/Archive/backend-roadmap.md`. Read its rules and Part C before changing anything.
 - **Owner decisions:** `documentation/backend-fixes.md`.
 - **The database:** `code/DataBase/README.md`.
 

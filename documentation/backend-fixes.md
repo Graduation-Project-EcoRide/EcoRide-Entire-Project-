@@ -1,6 +1,6 @@
 # EcoRide backend: fixes for conflicts, gaps and open decisions
 
-**For the owner to review.** On 2026-12-01 the owner asked for the recommended option on every conflict and gap. Each fix below says what was decided and which phase of [backend-roadmap.md](backend-roadmap.md) applies it. If you change a fix, change it here and in the roadmap phase it names, before that phase starts.
+**For the owner to review.** On 2026-12-01 the owner asked for the recommended option on every conflict and gap. Each fix below says what was decided and which phase of [backend-roadmap.md](Archive/backend-roadmap.md) applies it. If you change a fix, change it here and in the roadmap phase it names, before that phase starts.
 
 Sources: `EcoRide x4.docx` (text only, not its pictures), `classDiagram.md`, `code/DataBase/Schema diagram.md`, `database-roadmap.md`, `schema.sql`, `seed.sql`, and the existing code in `code/backend`.
 
@@ -147,6 +147,8 @@ Sources: `EcoRide x4.docx` (text only, not its pictures), `classDiagram.md`, `co
 ---
 
 ## 5. Changes for the owner to make in X4 (requirements document)
+
+> **2026-12-19:** this list, the frontend integration's Part H (item 14 below) and the older list of the database roadmap are now collected, with their status, in [PENDING_WORK.md](PENDING_WORK.md), section A. This section is kept unchanged as the original record.
 
 1. Update the "Table of tables" (F3).
 2. FR11, FR16 and NFR02: say "every 5 seconds" (F4).

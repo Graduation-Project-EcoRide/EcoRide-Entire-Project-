@@ -2,7 +2,7 @@
 
 The staff dashboard of EcoRide (React + TypeScript + Vite). Four roles use it: **Super Admin**, **Support**, **Finance** and **Verification** (FR04). It is a client of the existing backend API (`code/backend`, `/api/v1/admin/...`); it has no server of its own.
 
-- **The plan:** [`documentation/admin-roadmap.md`](../../documentation/admin-roadmap.md): the phases, the rules (Part A) and the decisions (Part B). Read it before changing anything here. Progress is in its table at the top.
+- **The plan:** [`documentation/Archive/admin-roadmap.md`](../../documentation/Archive/admin-roadmap.md): the phases, the rules (Part A) and the decisions (Part B). Read it before changing anything here. Progress is in its table at the top.
 - **How admin actions reach the mobile app:** roadmap Part C.
 
 ## What each role can do
