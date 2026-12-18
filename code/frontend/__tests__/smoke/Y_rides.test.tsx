@@ -307,17 +307,20 @@ describe("Y. Places, the map and offering rides", () => {
     await press(rideSteps.continue(t));
     const notice = {
       departure: t("Choose the departure date and time.", "اختر تاريخ المغادرة ووقتها."),
-      window: t("The departure must be between 90 minutes and 7 days from now.", "يجب أن تكون المغادرة بعد 90 دقيقة إلى 7 أيام من الآن."),
       seats: t("Enter the seats for passengers: 1 to 3.", "أدخل مقاعد الركاب: من 1 إلى 3."),
     };
     await press(L.publish(t));
     expect(hasText(notice.departure)).toBe(true);
-    // 30 minutes ahead is too soon; 8 days ahead is too far; both are refused before any request
-    for (const minutes of [30, 8 * 24 * 60]) {
-      await pickDateTime(t, L.departure(t), new Date(Date.now() + minutes * 60_000));
-      await press(L.publish(t));
-      expect(hasText(notice.window)).toBe(true);
-    }
+    // 30 minutes ahead (10:30 AM) is too soon: that hour is greyed out and does nothing
+    await pickDateTime(t, L.departure(t), new Date(Date.now() + 30 * 60_000), { confirm: false });
+    expect(screen.getByRole("radio", { name: t("Hour 10", "الساعة 10") })).toBeDisabled();
+    await press(t("Cancel", "إلغاء"));
+    // 8 days ahead is too far: nothing on that day can be chosen and Confirm stays off
+    await pickDateTime(t, L.departure(t), new Date(Date.now() + 8 * 24 * 60 * 60_000), { confirm: false });
+    expect(screen.getByRole("button", { name: t("Confirm", "تأكيد") })).toBeDisabled();
+    await press(t("Cancel", "إلغاء"));
+    await press(L.publish(t));
+    expect(hasText(notice.departure)).toBe(true);
     await pickDateTime(t, L.departure(t), DEPARTURE);
     // the seats: a whole number from 1 to the vehicle's seats minus the driver (4 - 1)
     for (const bad of ["", "   ", "abc", "0", "-1", "2.5", "4", "9"]) {

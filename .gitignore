@@ -1,3 +1,6 @@
+# The one repository of the project: EcoRide-Entire-Project (backend, database, mobile app, admin website, documentation).
+# code/frontend and code/admin also have their own .gitignore files for their build output.
+
 # Secrets and local files
 .env
 .env.*
@@ -5,6 +8,8 @@
 firebase-service-account.json
 desktop.ini
 ~$*.docx
+.claude/
+FrontEnd_Refactoring_Plan.md
 
 # Dependencies and build output
 node_modules/

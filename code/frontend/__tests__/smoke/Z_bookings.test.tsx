@@ -24,7 +24,6 @@ import {
   isAt,
   login,
   mockApi,
-  mockDatePicker,
   mockSockets,
   openTab,
   press,
@@ -81,9 +80,14 @@ describe("Z. The booking handshake", () => {
     await searchRides(lang, t);
     const query = mockApi.calls("GET /rides/search")[0]?.query;
     expect(query).toEqual({ pickupLng: "35.9066", pickupLat: "31.964", dropoffLng: "35.873", dropoffLat: "32.014", date: "2026-12-12" });
-    // another day
-    mockDatePicker.willPick(new Date("2026-12-15T09:00:00Z"));
+    // another day: the day wheel (alarm style) lists today and the 7 days after it, nothing beyond
+    const longDay = (iso: string) =>
+      new Intl.DateTimeFormat(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${iso}T12:00:00`));
     await pressLabel(t("Day", "اليوم"));
+    expect(screen.getByLabelText(longDay("2026-12-19"))).toBeTruthy(); // day 7 ahead: the last row of the wheel
+    expect(screen.queryByLabelText(longDay("2026-12-20"))).toBeNull();
+    await pressLabel(longDay("2026-12-15"));
+    await press(t("Confirm", "تأكيد"));
     await press(t("Search rides", "ابحث عن رحلات"));
     expect(mockApi.calls("GET /rides/search").at(-1)?.query.date).toBe("2026-12-15");
   });

@@ -115,22 +115,22 @@ export async function pressRole(role: "button" | "tab" | "radio" | "switch" | "c
 
 /**
  * Choose a date and time in the app's own sheet (src/components/DateTimeField.tsx), as a person does: open the field,
- * "Other date" (the system calendar: `mockDatePicker`), the hour, the minute (a quarter, then +1 steps), AM or PM, Confirm.
+ * "Other date" (the system calendar: `mockDatePicker`), then the three wheels (AM or PM, the hour, the minute in 5-minute
+ * steps; a row is tapped, which moves its wheel), then Confirm. A row outside the limits is disabled and does nothing.
+ * With `confirm: false` the sheet stays open (to check that a choice outside the limits cannot be confirmed).
  */
-export async function pickDateTime(t: Tr, label: string, date: Date) {
+export async function pickDateTime(t: Tr, label: string, date: Date, { confirm = true } = {}) {
   const pad = (n: number) => String(n).padStart(2, "0");
+  if (date.getMinutes() % 5 !== 0) throw new Error("the sheet offers minutes in steps of 5");
   await pressLabel(label);
   mockDatePicker.willPick(date);
   await pressLabel(t("Other date", "تاريخ آخر"));
   const hours = date.getHours();
   const h12 = hours % 12 === 0 ? 12 : hours % 12;
-  await pressLabel(t(`Hour ${h12}`, `الساعة ${h12}`));
-  const minute = date.getMinutes();
-  const quarter = Math.floor(minute / 15) * 15;
-  await pressLabel(t(`Minute ${pad(quarter)}`, `الدقيقة ${pad(quarter)}`));
-  for (let m = quarter; m < minute; m += 1) await pressLabel(t("One minute later", "دقيقة لاحقاً"));
   await pressLabel(hours < 12 ? t("AM", "صباحاً") : t("PM", "مساءً"));
-  await press(t("Confirm", "تأكيد"));
+  await pressLabel(t(`Hour ${h12}`, `الساعة ${h12}`));
+  await pressLabel(t(`Minute ${pad(date.getMinutes())}`, `الدقيقة ${pad(date.getMinutes())}`));
+  if (confirm) await press(t("Confirm", "تأكيد"));
 }
 
 /** Type into a field found by accessibility label (= visible field label). */

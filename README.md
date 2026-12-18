@@ -7,6 +7,7 @@ EcoRide is an eco-friendly ride-sharing platform for Jordan (electric and hybrid
 | Backend API (REST + Socket.io + scheduled jobs) | [`code/backend`](code/backend) | Node.js 24, Express 5, MySQL 8 |
 | Database (schema, seed data, checks) | [`code/DataBase`](code/DataBase) | MySQL 8.0 |
 | Mobile app (iOS and Android) | [`code/frontend`](code/frontend) | Expo / React Native, TypeScript |
+| Admin website (Verification, Finance, Support, Super Admin) | [`code/admin`](code/admin) | React, Vite, TypeScript |
 | Map services (routes, addresses) | [`docker-compose.yml`](docker-compose.yml) | OSRM and Nominatim in Docker |
 | Requirements, design and plans | [`documentation`](documentation) | Markdown, Word |
 
@@ -113,12 +114,25 @@ npm start            # scan the QR code with Expo Go
 
 Sign in with a seed account, for example `0791000003` (passenger) or `0791000001` (driver), password `Test@1234`. One-time codes (OTP) appear in the backend terminal as `[OTP] +9627XXXXXXXX register 12345`. Details and the test commands: [`code/frontend/README.md`](code/frontend/README.md).
 
+### 8. Run the admin website
+
+With the backend running (step 6):
+
+```bash
+cd code/admin
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Sign in with a seed admin, for example `super`, `support`, `finance` or `verification`, password `Test@1234` (seed data of `ecoride_test`). Details, the tests and how to deploy it: [`code/admin/README.md`](code/admin/README.md).
+
 ## Documentation
 
 - Backend: [`code/backend/README.md`](code/backend/README.md), the OpenAPI file [`code/backend/docs/openapi.yaml`](code/backend/docs/openapi.yaml) and the Socket.io events [`code/backend/docs/socket-events.md`](code/backend/docs/socket-events.md).
 - Database: [`code/DataBase/README.md`](code/DataBase/README.md) and the [ERD](code/DataBase/Schema%20diagram.md).
 - Plans and decisions: [`documentation/`](documentation).
 - Mobile app: [`code/frontend/docs`](code/frontend/docs).
+- Admin website: [`code/admin/README.md`](code/admin/README.md) and its plan [`documentation/admin-roadmap.md`](documentation/admin-roadmap.md).
 
 ## Troubleshooting
 

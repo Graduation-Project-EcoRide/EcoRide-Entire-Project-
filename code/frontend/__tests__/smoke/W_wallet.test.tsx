@@ -11,6 +11,7 @@
  * W7  money notifications reload the balance and the ledger
  */
 import { describe, expect, it } from "@jest/globals";
+import { screen } from "@testing-library/react-native";
 import { apiError, transaction, wallet } from "../apiFixtures";
 import {
   fillTopUp,
@@ -187,11 +188,16 @@ describe("W. Wallet", () => {
     expect(topupBody().cliqReference).toBe("cq-123-ABC");
   });
 
-  forLangs("W3e", "a transfer time in the future is refused", async ({ lang, t }) => {
+  forLangs("W3e", "a transfer time in the future cannot be chosen", async ({ lang, t }) => {
     await atWallet(lang, t);
     await typeInto(amountLabel(t), "10");
     await typeInto(t("CliQ reference number", "رقم مرجع كليك"), "CQ-1");
-    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T09:00:00Z")); // after the fixed "now" of 07:00
+    // 09:00 UTC (12 PM in Jordan) is after the fixed "now" of 07:00 (10 AM): the later hours are greyed out and do nothing
+    await pickDateTime(t, t("When you sent the transfer", "وقت إرسال التحويل"), new Date("2026-12-12T09:00:00Z"), { confirm: false });
+    expect(screen.getByRole("radio", { name: t("PM", "مساءً") })).toBeDisabled(); // no afternoon time is in the past yet
+    expect(screen.getByRole("radio", { name: t("Hour 11", "الساعة 11") })).toBeDisabled(); // 11 AM is after 10 AM
+    expect(hasText(t("12:00 PM", "12:00 مساءً"))).toBe(false);
+    await press(t("Cancel", "إلغاء"));
     mockImagePicker.willPick({ uri: "file:///p.png", mimeType: "image/png", fileSize: 10 });
     await press(t("Add transfer evidence", "إضافة إثبات التحويل"));
     await press(send(t));

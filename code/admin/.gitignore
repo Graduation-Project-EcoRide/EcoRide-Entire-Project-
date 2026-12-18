@@ -9,3 +9,4 @@ test-results/
 e2e/.auth/
 *.log
 dist-e2e/
+.vite-test/
