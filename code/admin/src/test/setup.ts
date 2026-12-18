@@ -29,6 +29,11 @@ window.HTMLElement.prototype.scrollIntoView = () => undefined;
 // axe-core asks for a canvas to measure colours; jsdom has none and would print a warning for it
 window.HTMLCanvasElement.prototype.getContext = () => null;
 
+// jsdom has no object URLs: a counter gives each file its own address, so a test can see that the viewer revokes it
+let objectUrlCount = 0;
+URL.createObjectURL = () => `blob:test/${(objectUrlCount += 1)}`;
+URL.revokeObjectURL = () => undefined;
+
 // One mock API server for every test file. An API call nobody mocked fails the test, so a screen can never reach the real network.
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });

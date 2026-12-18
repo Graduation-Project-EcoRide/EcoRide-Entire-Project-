@@ -29,7 +29,7 @@ export const withdrawal = (id: number, minutesAgo: number) => ({
   requestedAt: ago(minutesAgo),
 });
 
-export const verificationItem = (driverId: number, minutesAgo: number): Item => ({
+export const verificationItem = (driverId: number, minutesAgo: number, over: Partial<Item> = {}): Item => ({
   driverId,
   kind: 'application',
   submittedAt: ago(minutesAgo),
@@ -37,7 +37,12 @@ export const verificationItem = (driverId: number, minutesAgo: number): Item => 
   driverStatus: 'pending',
   vehicle: { plateNumber: '12-34567', model: 'Hyundai Ioniq', color: 'Grey', type: 'electric', seatCapacity: 4 },
   pendingVehicle: null,
-  documents: [],
+  documents: [
+    { id: driverId * 10 + 1, type: 'driving_licence', expiryDate: '2029-08-01', submittedAt: ago(minutesAgo), fileUrl: `/api/v1/admin/documents/${driverId * 10 + 1}/file` },
+    { id: driverId * 10 + 2, type: 'vehicle_licence', expiryDate: '2027-12-01', submittedAt: ago(minutesAgo), fileUrl: `/api/v1/admin/documents/${driverId * 10 + 2}/file` },
+    { id: driverId * 10 + 3, type: 'insurance', expiryDate: null, submittedAt: ago(minutesAgo), fileUrl: `/api/v1/admin/documents/${driverId * 10 + 3}/file` },
+  ],
+  ...over,
 });
 
 export const ticket = (id: number, minutesAgo: number, over: Partial<Ticket> = {}): Ticket => ({ id, category: 'payment_issue', priority: 'normal', status: 'open', createdAt: ago(minutesAgo), ...over });

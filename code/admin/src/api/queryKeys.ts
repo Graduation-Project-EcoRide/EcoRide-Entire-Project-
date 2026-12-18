@@ -8,5 +8,8 @@ export const queryKeys = {
   verification: ['verification'] as const,
   topups: ['topups'] as const,
   withdrawals: ['withdrawals'] as const,
+  transactions: ['transactions'] as const,
+  users: ['users'] as const,
+  rides: ['rides'] as const,
   tickets: ['tickets'] as const,
 };

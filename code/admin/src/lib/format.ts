@@ -67,3 +67,33 @@ export function formatWait(iso: string | null | undefined, now: Date): string {
 export function jordanDay(date: Date): string {
   return dayParts.format(date);
 }
+
+const zoneClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: JORDAN_TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/**
+ * The moment a Jordan calendar day starts, as a UTC ISO string, for the filters that take a time ("2026-12-18" -> the midnight of
+ * Jordan). The zone's offset on that day is read from Intl, not written down, so a change of the Jordan rules needs no change here.
+ */
+export function jordanDayStart(day: string): string {
+  const guess = Date.parse(`${day}T00:00:00Z`);
+  if (Number.isNaN(guess)) throw new RangeError(`Not a date: ${day}`);
+  const part = (type: string): number => Number(zoneClock.formatToParts(new Date(guess)).find((p) => p.type === type)?.value);
+  const shown = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
+  return new Date(guess - (shown - guess)).toISOString();
+}
+
+/** The day after a "YYYY-MM-DD" day (the excluded end of a range that includes the last day). */
+export function nextDay(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}

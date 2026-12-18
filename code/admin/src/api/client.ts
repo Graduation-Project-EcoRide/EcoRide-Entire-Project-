@@ -19,6 +19,8 @@ export const getAuthToken = (): string | null => token;
 
 // Called when the server answers 401 to a request that carried the token: the session is over (expired, revoked, "log out everywhere").
 let onUnauthorized: (() => void) | null = null;
+/** Tells the session that the server refused the token (used by the file downloads, which do not go through the typed client). */
+export const notifyUnauthorized = (): void => onUnauthorized?.();
 export const setUnauthorizedHandler = (handler: (() => void) | null): void => {
   onUnauthorized = handler;
 };

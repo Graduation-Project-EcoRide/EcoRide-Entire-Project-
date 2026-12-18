@@ -17,6 +17,9 @@ export type SeedRole = keyof typeof SEED_ADMINS;
 /** The seed passenger (Sara, `0791000003`) who plays "the phone" in the live tests: what she submits reaches the admin website. */
 export const SEED_PASSENGER = { phone: '0791000003', password: SEED_PASSWORD };
 
+/** Nour Saleh, user 5: her driver application (documents 13 to 15) waits in the seed. */
+export const SEED_DRIVER_APPLICANT = { phone: '0791000005', userId: 5 };
+
 /** The deactivated seed admin ('Former Support'): the sign-in must refuse it. */
 export const DEACTIVATED_ADMIN = 'support_old';
 

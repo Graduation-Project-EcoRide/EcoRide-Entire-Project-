@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatMoney, formatRate, formatWait, jordanDay } from './format';
+import { formatDate, formatDateTime, formatMoney, formatRate, formatWait, jordanDay, jordanDayStart, nextDay } from './format';
 
 describe('money', () => {
   it('is shown exactly as the server sent it, with JOD', () => {
@@ -59,5 +59,18 @@ describe('how long something has waited', () => {
     expect(formatWait(before(-5), now)).toBe('less than a minute');
     expect(formatWait(null, now)).toBe('—');
     expect(formatWait('nope', now)).toBe('—');
+  });
+});
+
+describe('Jordan day boundaries', () => {
+  it('the day starts at 21:00 UTC of the day before (UTC+3)', () => {
+    expect(jordanDayStart('2026-12-18')).toBe('2026-12-17T21:00:00.000Z');
+  });
+  it('the next day crosses month and year ends', () => {
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(nextDay('2028-02-28')).toBe('2028-02-29');
+  });
+  it('refuses something that is not a date', () => {
+    expect(() => jordanDayStart('soon')).toThrow(RangeError);
   });
 });

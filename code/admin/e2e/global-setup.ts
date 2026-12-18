@@ -2,7 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_PORT, API_URL, SEED_ADMINS, SEED_PASSENGER, SEED_PASSWORD, TOKENS_FILE, WEB_PORT, WEB_URL, type SeedRole } from './config';
+import { API_PORT, API_URL, SEED_ADMINS, SEED_PASSENGER, SEED_DRIVER_APPLICANT, SEED_PASSWORD, TOKENS_FILE, WEB_PORT, WEB_URL, type SeedRole } from './config';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ADMIN = path.resolve(here, '..');
@@ -38,6 +38,10 @@ async function saveSeedTokens(): Promise<void> {
   const passenger = await fetch(`${API_URL}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(SEED_PASSENGER) });
   if (!passenger.ok) throw new Error(`The seed passenger could not sign in (HTTP ${passenger.status}).`);
   tokens.passenger = ((await passenger.json()) as { data: { token: string } }).data.token;
+  // Nour Saleh (user 5), whose driver application is waiting in the seed: the phone of the Verification tests
+  const nour = await fetch(`${API_URL}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: SEED_DRIVER_APPLICANT.phone, password: SEED_PASSWORD }) });
+  if (!nour.ok) throw new Error(`The seed driver applicant could not sign in (HTTP ${nour.status}).`);
+  tokens.applicant = ((await nour.json()) as { data: { token: string } }).data.token;
   fs.mkdirSync(path.dirname(path.join(ADMIN, TOKENS_FILE)), { recursive: true });
   fs.writeFileSync(path.join(ADMIN, TOKENS_FILE), JSON.stringify(tokens));
 }

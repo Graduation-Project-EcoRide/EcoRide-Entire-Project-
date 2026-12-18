@@ -22,8 +22,10 @@ export default defineConfig({
     locale: 'en-GB',
     timezoneId: 'Asia/Amman',
   },
+  // The narrow width runs first: its tests only read, so the seed's waiting items are all still there. The decisions (approve, reject)
+  // are made once, at 1280, which runs second.
   projects: [
-    { name: 'desktop-1280', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'narrow-1024', use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 768 } } },
+    { name: 'desktop-1280', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
 });

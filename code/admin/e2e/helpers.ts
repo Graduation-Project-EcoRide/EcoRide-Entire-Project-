@@ -63,14 +63,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 let reference = 0;
 
 /** The passenger submits a CliQ top-up, as the mobile app does: the Finance queue grows and the backend tells the Finance admins. */
-export async function submitTopup(amount = '5.00'): Promise<void> {
+export async function submitTopup(amount = '5.00'): Promise<string> {
+  const cliqReference = `CQ-E2E-${Date.now()}-${(reference += 1)}`;
   const form = new FormData();
   form.append('amount', amount);
-  form.append('cliqReference', `CQ-E2E-${Date.now()}-${(reference += 1)}`);
+  form.append('cliqReference', cliqReference);
   form.append('transferAt', new Date(Date.now() - 60_000).toISOString());
   form.append('proof', new Blob([PNG], { type: 'image/png' }), 'proof.png');
   const response = await fetch(`${API_URL}/api/v1/wallet/topups`, { method: 'POST', headers: { Authorization: `Bearer ${passengerToken()}` }, body: form });
   if (response.status !== 201) throw new Error(`Submitting the top-up failed (HTTP ${response.status}): ${await response.text()}`);
+  return cliqReference;
 }
 
 /** The passenger opens a support ticket (an account problem needs no booking). */
@@ -140,4 +142,33 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
     return results.violations.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   });
   expect(violations).toEqual([]);
+}
+
+/** The token of Nour Saleh, the seed driver applicant. */
+export function applicantToken(): string {
+  const tokens = JSON.parse(fs.readFileSync(path.join(ADMIN_DIR, TOKENS_FILE), 'utf8')) as Record<string, string>;
+  const token = tokens.applicant;
+  if (token === undefined) throw new Error('No saved token for the applicant.');
+  return token;
+}
+
+/** What the phone knows about the driver: the application status and the vehicle waiting for review. */
+export async function apiDriverProfile(token: string): Promise<{ status: string; pendingVehicle: unknown }> {
+  const response = await fetch(`${API_URL}/api/v1/driver/profile`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error(`GET /driver/profile answered HTTP ${response.status}.`);
+  return ((await response.json()) as { data: { status: string; pendingVehicle: unknown } }).data;
+}
+
+/**
+ * The seed has rows for the pending driver documents but no files (the backend then answers FILE_MISSING). This writes a small PNG at
+ * each path, so the document viewer has something to show. The backend keeps its private files in code/backend/storage (git-ignored).
+ */
+export function writeSeedDocumentFiles(): void {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const storage = path.resolve(ADMIN_DIR, '..', 'backend', 'storage');
+  for (const file of ['documents/2/vehicle_licence_new.jpg', 'documents/2/insurance_new.jpg', 'documents/5/driving_licence.jpg', 'documents/5/vehicle_licence.jpg', 'documents/5/insurance.jpg', 'proofs/topup_9.png']) {
+    const target = path.join(storage, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, png);
+  }
 }

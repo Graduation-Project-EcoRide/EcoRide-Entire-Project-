@@ -13,6 +13,12 @@ export interface ConfirmDialogProps {
   color?: string;
   /** When given, the admin must write a reason (the backend asks for one on most actions) and it is passed to `onConfirm`. */
   reasonLabel?: string;
+  /** False when the text is optional (an approval note): the field is still shown but may stay empty. Default true. */
+  reasonRequired?: boolean;
+  /** The longest text the backend accepts for this field. Default 500 (a reason). */
+  maxReason?: number;
+  /** True while another field of the dialog (a chosen reason code) is not valid yet. */
+  confirmDisabled?: boolean;
   /** Runs the action. A failure stays in the dialog with the server's reason; success closes it through `onClose`. */
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
@@ -20,7 +26,7 @@ export interface ConfirmDialogProps {
 
 const MAX_REASON = 500; // the backend's limit for a reason
 
-function DialogBody({ children, confirmLabel, color = 'teal', reasonLabel, onConfirm, onClose, onBusy }: Omit<ConfirmDialogProps, 'opened' | 'title'> & { onBusy: (busy: boolean) => void }) {
+function DialogBody({ children, confirmLabel, color = 'teal', reasonLabel, reasonRequired = true, maxReason = MAX_REASON, confirmDisabled = false, onConfirm, onClose, onBusy }: Omit<ConfirmDialogProps, 'opened' | 'title'> & { onBusy: (busy: boolean) => void }) {
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +34,7 @@ function DialogBody({ children, confirmLabel, color = 'teal', reasonLabel, onCon
 
   const confirm = async () => {
     const trimmed = reason.trim();
-    if (reasonLabel !== undefined && trimmed === '') {
+    if (reasonLabel !== undefined && reasonRequired && trimmed === '') {
       setReasonError(t.dialog.reasonRequired);
       return;
     }
@@ -52,10 +58,10 @@ function DialogBody({ children, confirmLabel, color = 'teal', reasonLabel, onCon
       {reasonLabel !== undefined ? (
         <Textarea
           label={reasonLabel}
-          required
+          required={reasonRequired}
           autosize
           minRows={2}
-          maxLength={MAX_REASON}
+          maxLength={maxReason}
           value={reason}
           error={reasonError}
           disabled={busy}
@@ -76,7 +82,7 @@ function DialogBody({ children, confirmLabel, color = 'teal', reasonLabel, onCon
           {t.dialog.cancel}
         </Button>
         {/* disabled and showing progress while the request runs, so it cannot be pressed twice (roadmap A-2.8) */}
-        <Button color={color} onClick={() => void confirm()} loading={busy} data-autofocus={reasonLabel === undefined ? true : undefined}>
+        <Button color={color} onClick={() => void confirm()} loading={busy} disabled={confirmDisabled} data-autofocus={reasonLabel === undefined ? true : undefined}>
           {confirmLabel}
         </Button>
       </Group>

@@ -11,9 +11,9 @@ The backend for it is already built and tested (backend phases B3, B8 to B13, B2
 | A1 | Project foundation | **done 2026-12-17, waiting for the owner's approval** |
 | A2 | Sign-in, session and roles | **done 2026-12-18, waiting for the owner's approval** |
 | A3 | The live layer and the home page | **done 2026-12-18, waiting for the owner's approval** |
-| A4 | Verification | not started |
-| A5 | Finance | not started |
-| A6 | Support and moderation | not started |
+| A4 | Verification | **done 2026-12-18, waiting for the owner's approval** |
+| A5 | Finance | **done 2026-12-18, waiting for the owner's approval** |
+| A6 | Support and moderation | **done 2026-12-18, waiting for the owner's approval** |
 | A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | not started |
 | A8 | Reports | not started |
 | A9 | The admin and the phone together (cross-app checks) | not started |
@@ -212,6 +212,18 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 
 **Mobile effect (Part C):** the applicant's phone gets `DRIVER_APPROVED` or `DRIVER_REJECTED`. Check it once by hand with the app on the emulator.
 
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/features/verification` (`VerificationPage` the queue, `VerificationItemPage` the item and both decisions, `api.ts`), and two shared pieces for the next phases: `src/components/FileViewer.tsx` with `src/api/files.ts` (the protected-file viewer of A-2.9: fetched with the token, shown from an object URL, image zoom or a PDF frame, revoked on close) and the new options of `ConfirmDialog` (an optional text, its length limit, a disabled confirm button).
+- **Results:** typecheck, lint (zero warnings), 200 component and unit tests, browser tests for the phase (13 pass, 3 skipped by design), with axe in the real browser on every screen and dialog at both widths. The browser tests use the real backend: the queue equals the server's count, the viewer shows a real file from an object URL, approving makes the applicant's `GET /driver/profile` say `approved`, rejecting removes the vehicle change, and a second open of a decided item says so.
+- **Decisions taken in this phase:**
+  1. The kind filter works on the page the server returned (the endpoint has no filter parameter; a change would be a backend change). The queue is small and the page has 20 items, with Previous and Next.
+  2. The reject reasons are the backend's six codes (`VERIFICATION_REJECT`) with readable labels; "Other" makes the explanation required, as the server does. The note of an approval is optional and limited to 200 characters, the server's limit.
+  3. After a decision the website returns to the queue and shows what the server answered (for an approval, the new re-verification date). An item that another admin decided first gives the server's `ITEM_CHANGED` text inside the dialog; opening a decided item shows "Nothing is waiting for this driver".
+  4. The seed has rows for the pending documents but no files, so the viewer shows the server's "file is not available" text for them; the browser tests write small PNG files into `code/backend/storage` (git-ignored) first.
+  5. The narrow (1024 px) project now runs first and only reads; the decisions are made once at 1280 px.
+- **Not checked by hand:** the `DRIVER_APPROVED` / `DRIVER_REJECTED` notification on the emulator (the backend's own tests cover the dispatch; the website test proves the status the phone reads).
+
 ### A5. Finance
 
 **Goal:** the Finance admin handles top-ups, withdrawals and corrections (FR03, UC-ER-15).
@@ -223,6 +235,19 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 5. Tests: each list and action, the amounts shown exactly as sent, each refusal.
 
 **Mobile effect:** `TOPUP_APPROVED` and the new balance in the app's wallet; `WITHDRAWAL_COMPLETED`.
+
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/features/finance` (`TopupsPage`, `WithdrawalsPage`, `TransactionsPage`, `PayoutDialog`, `api.ts`, `useRefresh.ts`). It reuses `FileViewer` (the CliQ proof), `ConfirmDialog` and the shared states from the earlier phases. `lib/format.ts` got `jordanDayStart` and `nextDay` for the ledger's date filters.
+- **Results:** typecheck, lint (zero warnings), 225 component and unit tests, 81 browser tests in all (13 skipped by design), `api:check` and the build pass. The Finance browser tests run against the real backend: the queues equal the server's counts, the overdue top-up says "Overdue" in words, the proof is a real file shown from an object URL, and one chain makes every decision: approve the seed's overdue top-up (the ledger gets a completed top-up of 10.00), reject a top-up the passenger submits live (the ledger gets a rejected row), complete the withdrawal (the count drops), then reverse the approved top-up (a new row of -10.00 that points at the original, which stays). Axe passes in the real browser on every page and dialog at 1024 and 1280 px.
+- **Decisions taken in this phase:**
+  1. **What the server answered is shown after an approval:** the amount, the debts settled (to which driver, for which booking), the bookings paid and, if the balance ran out, the booking it stopped at. The confirmation before it says in words what an approval does (A-2.8).
+  2. **"Transfer failed" only logs a note** (the server keeps the withdrawal pending and the money held); the dialog and the toast say so, so nobody expects the row to leave the queue.
+  3. **The ledger's date filters are Jordan days:** "from" is the start of that day and "to" is a day that is included, sent as the start of the next day (the server excludes the end). The offset is read from `Intl`, not written down.
+  4. **A row is offered "Reverse" only when it is completed and is not itself a reversal and has no reversing row on the page.** The server stays the judge: another admin's reversal or one on another page gives `ALREADY_REVERSED`, shown in the dialog.
+  5. **The banned-user payout** is a button on the Transactions page; it needs the server's four-name rule, an alias and a reason, and the server's refusal (`PAYOUT_NOT_ALLOWED`) is shown as it is.
+  6. The top-up and withdrawal lists have no paging because the endpoints return the whole queue.
+- **Not checked by hand:** `TOPUP_APPROVED` / `WITHDRAWAL_COMPLETED` on the emulator (the backend's tests cover the dispatch).
 
 ### A6. Support and moderation
 
@@ -236,6 +261,19 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 6. Tests: each action and refusal; the consequence summaries match what the server answers.
 
 **Mobile effect:** `TICKET_UPDATED`, `TICKET_RESOLVED`, `ACCOUNT_SUSPENDED` (the app signs out), `RIDE_CANCELLED_BY_SUPPORT`.
+
+**As built (2026-12-18).**
+
+- **Where:** `code/admin/src/features/support` (`TicketsPage`, `TicketDetailPage`, `UsersPage`, `UserDetailPage`, `RideDetailPage`, `ReasonAction`, `api.ts`, `useRefresh.ts`). Routes: `/support/tickets`, `/support/tickets/:id`, `/support/users`, `/support/users/:id`, `/support/rides/:id` (the ride page is behind the tickets module, so only the Support role opens it). It reuses `FileViewer` (the ticket's evidence), `ConfirmDialog` and the shared states.
+- **Results:** typecheck, lint (zero warnings), 242 component and unit tests, 102 browser tests in all (88 passed, 14 skipped by design), `api:check` and the build pass. The Support browser tests run against the real backend (queue with the high-priority ticket in words, ticket, user and ride pages, axe on every page and dialog at 1024 and 1280 px, the Finance admin refused) and one chain makes the decisions: resolve ticket 1, record the cash decision of booking 14 as paid (the server then says paid), reinstate the suspended driver (the server says active), force-cancel ride 4 (the server says cancelled). The pages were not looked at in screenshots in this phase.
+- **Decisions taken in this phase:**
+  1. **Every action is a button that opens a confirmation** (`ReasonAction`) which says in words what changes, and for money, what moves: suspend, ban, reinstate, force-cancel, status, merge, resolve and the four booking decisions. The server's answer is shown after it (for example how many rides and bookings a suspension cancelled).
+  2. **The booking decisions follow the booking's own state:** the cash decision only while the payment is disputed, reverse no-show only for a no-show booking, reverse compensation only for a cancelled one, refund fare only for a completed one. The server stays the judge (`NOT_DISPUTED`, `NOTHING_TO_REVERSE` are shown in the dialog).
+  3. **Resolve asks for the resolution text, not a reason:** the server takes `resolution`, which the user reads.
+  4. **Suspend is offered to active users, ban to active or suspended ones, reinstate to suspended ones;** a banned or deleted account shows no action.
+  5. **The ticket queue has no SOS category** (F57 removed it).
+  6. The history of a ticket is its state, resolution and merge target: the endpoint gives no separate event list.
+- **Not checked by hand:** `ACCOUNT_SUSPENDED`, `RIDE_CANCELLED_BY_SUPPORT` and the ticket notifications on the emulator (the backend's tests cover the dispatch).
 
 ### A7. Super Admin, and the live settings on the phone
 
