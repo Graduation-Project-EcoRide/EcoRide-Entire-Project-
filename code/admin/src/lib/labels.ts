@@ -5,7 +5,6 @@ export const TICKET_CATEGORY_LABELS: Record<string, string> = {
   cash_dispute: 'Cash payment dispute',
   no_show_dispute: 'No-show dispute',
   account_problem: 'Account problem',
-  sos: 'Emergency',
   system_review: 'System review',
 };
 
