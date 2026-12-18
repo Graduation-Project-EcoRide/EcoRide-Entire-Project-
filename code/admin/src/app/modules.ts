@@ -21,7 +21,7 @@ export interface AdminModule {
   id: ModuleId;
   label: string;
   path: string;
-  /** The phase of the roadmap that builds the page (shown on its placeholder until then). */
+  /** The phase of the roadmap that built the page. */
   phase: string;
   /** The roles that may open it (roadmap AD8, mirroring the backend's role guards, F40). The server decides; this only shapes the UI. */
   roles: readonly AdminRole[];

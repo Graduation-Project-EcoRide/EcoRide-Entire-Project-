@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { API_URL } from './config';
-import { expectNoAxeViolations, openAs, tokenFor } from './helpers';
+import { asUser, expectNoAxeViolations, openAs, openPhone, tokenFor, userToken } from './helpers';
 
 const get = async <T>(path: string): Promise<T> => {
   const response = await fetch(`${API_URL}/api/v1/admin${path}`, { headers: { Authorization: `Bearer ${tokenFor('support')}` } });
@@ -49,6 +49,9 @@ test.describe('Support, with the real backend', () => {
   test('resolve a ticket, decide the cash dispute, reinstate a driver and force-cancel a ride', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1280', 'decisions are made once, at 1280');
 
+    const khaled = await openPhone(userToken(4)); // the apps of the people these decisions are about
+    const layla = await openPhone(userToken(1));
+
     // resolve ticket 1
     await openAs(page, tokenFor('support'), '/support/tickets/1');
     await page.getByRole('button', { name: 'Resolve', exact: true }).click();
@@ -70,6 +73,9 @@ test.describe('Support, with the real backend', () => {
     await expect(page.getByText('Recorded: Paid (release the deposit).')).toBeVisible();
     const decided = await get<{ booking: { paymentStatus: string } | null }>('/support/tickets/2');
     expect(decided.booking?.paymentStatus).toBe('paid');
+    await khaled.waitFor('FARE_PAID'); // the passenger's app: paid, with the booking:updated event
+    expect(await khaled.waitForEvent('booking:updated')).toMatchObject({ bookingId: 14, paymentStatus: 'paid' });
+    expect((await asUser<{ paymentStatus: string }>(userToken(4), '/bookings/14')).data.paymentStatus).toBe('paid');
 
     // reinstate the suspended driver
     await page.goto('/support/users/6');
@@ -88,6 +94,11 @@ test.describe('Support, with the real backend', () => {
     await cancel.getByRole('button', { name: 'Cancel the ride' }).click();
     await expect(page.getByText('Ride #4 was cancelled. 2 bookings were cancelled.')).toBeVisible();
     expect((await get<{ ride: { status: string } }>('/rides/4')).ride.status).toBe('cancelled');
+    await layla.waitFor('RIDE_CANCELLED_BY_SUPPORT'); // the driver and the accepted passenger are told
+    await khaled.waitFor('RIDE_CANCELLED_BY_SUPPORT');
+    expect((await asUser<{ status: string }>(userToken(4), '/bookings/5')).data.status).toBe('cancelled');
+    khaled.close();
+    layla.close();
     await expectNoAxeViolations(page);
   });
 });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { API_URL } from './config';
-import { expectNoAxeViolations, openAs, tokenFor } from './helpers';
+import { asUser, expectNoAxeViolations, openAs, openPhone, tokenFor, userToken } from './helpers';
 
 const get = async <T>(path: string): Promise<T> => {
   const response = await fetch(`${API_URL}/api/v1/admin${path}`, { headers: { Authorization: `Bearer ${tokenFor('super_admin')}` } });
@@ -43,6 +43,8 @@ test.describe('Super Admin, with the real backend', () => {
   test('create an admin, change a setting, announce maintenance, deactivate the new admin: each shows in the audit log', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1280', 'decisions are made once, at 1280');
 
+    const sara = await openPhone(userToken(3)); // a signed-in app, which must hear about the setting and the maintenance without signing in again
+
     // create an admin, who can then sign in
     await openAs(page, tokenFor('super_admin'), '/super/admins');
     await page.getByLabel(/^Full name/).fill('E2E Finance');
@@ -64,6 +66,9 @@ test.describe('Super Admin, with the real backend', () => {
     await dialog.getByRole('button', { name: 'Save the change' }).click();
     await expect(page.getByText('Electric rate per km changed from 0.025 to 0.031 JOD/km.')).toBeVisible();
     expect((await get<Record<string, string>>('/settings')).rate_per_km_electric).toBe('0.031');
+    expect(await sara.waitForEvent('settings:updated')).toEqual({ key: 'rate_per_km_electric' });
+    const rates = await asUser<{ ratesPerKm: { electric: string } }>(userToken(3), '/settings/public');
+    expect(rates.data.ratesPerKm.electric).toBe('0.031'); // what the app shows after reloading
 
     // announce maintenance 3 days ahead (Jordan time)
     await page.goto('/super/broadcasts');
@@ -75,6 +80,8 @@ test.describe('Super Admin, with the real backend', () => {
     await page.getByRole('button', { name: 'Send the announcement' }).click();
     await page.getByRole('dialog', { name: 'Send this announcement to every user?' }).getByRole('button', { name: 'Send' }).click();
     await expect(page.getByText(/^Sent\. A push was tried for \d+ phones?\.$/)).toBeVisible();
+    const notice = await sara.waitFor('MAINTENANCE');
+    expect(JSON.stringify(notice.params)).toContain('Maintenance from the e2e test');
 
     // deactivate the new admin
     await page.goto('/super/admins');
@@ -85,6 +92,8 @@ test.describe('Super Admin, with the real backend', () => {
     await expect(page.getByText('E2E Finance was deactivated.')).toBeVisible();
     const after = await fetch(`${API_URL}/api/v1/admin/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'e2e_finance', password: 'Strong123' }) });
     expect(after.status).toBeGreaterThanOrEqual(401);
+
+    sara.close();
 
     // all four decisions are in the audit log, newest first
     await page.goto('/super/audit-log');

@@ -8,12 +8,10 @@
     "@hookform/resolvers": "7.0.22",
     "@mantine/charts": "9.9.1",
     "@mantine/core": "9.9.1",
-    "@mantine/dates": "9.9.1",
     "@mantine/hooks": "9.9.1",
     "@mantine/modals": "9.9.1",
     "@mantine/notifications": "9.9.1",
     "@tanstack/react-query": "5.108.8",
-    "dayjs": "1.11.23",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -58,7 +56,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "api:sync": "node scripts/api-sync.mjs",
-    "api:check": "node scripts/api-sync.mjs --check"
+    "api:check": "node scripts/api-sync.mjs --check",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "engines": {
     "node": ">=24"

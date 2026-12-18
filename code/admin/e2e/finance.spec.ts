@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiCounts, expectNoAxeViolations, openAs, submitTopup, tokenFor, writeSeedDocumentFiles } from './helpers';
+import { apiCounts, asUser, expectNoAxeViolations, openAs, openPhone, submitTopup, tokenFor, userToken, writeSeedDocumentFiles } from './helpers';
 import { API_URL } from './config';
 
 const row = (page: Page, text: string | RegExp) => page.getByRole('row').filter({ hasText: text });
@@ -76,6 +76,9 @@ test.describe('Finance, with the real backend', () => {
   test('approve a top-up, reject a new one, complete the withdrawal, then reverse the approved top-up', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1280', 'decisions are made once, at 1280');
     const before = await apiCounts('finance');
+    const khaled = await openPhone(userToken(4)); // the passengers' apps
+    const sara = await openPhone(userToken(3));
+    const khaledBefore = (await asUser<{ balance: string }>(userToken(4), '/wallet')).data.balance;
 
     // approve the seed's overdue top-up
     await openAs(page, tokenFor('finance'), '/finance/topups');
@@ -86,6 +89,8 @@ test.describe('Finance, with the real backend', () => {
     expect((await apiCounts('finance')).pendingTopups).toBe(before.pendingTopups - 1);
     const approved = (await ledger('userId=4&type=topup&status=completed'))[0];
     expect(approved?.amount).toBe('10.00');
+    await khaled.waitFor('TOPUP_APPROVED'); // the passenger is told, and the wallet the app reads has the money
+    expect(Number((await asUser<{ balance: string }>(userToken(4), '/wallet')).data.balance)).toBeCloseTo(Number(khaledBefore) + 10, 2);
 
     // a top-up the passenger submits now arrives live; reject it with a reason
     const reference = await submitTopup('3.00');
@@ -97,6 +102,8 @@ test.describe('Finance, with the real backend', () => {
     await rejectDialog.getByRole('button', { name: 'Reject', exact: true }).click();
     await expect(page.getByText(/Rejected the top-up of 3\.00 JOD from Sara Khalil\./)).toBeVisible();
     expect((await ledger('userId=3&type=topup&status=rejected')).some((t) => t.amount === '3.00')).toBe(true);
+    const rejectedNote = await sara.waitFor('TOPUP_REJECTED');
+    expect(JSON.stringify(rejectedNote.params)).toContain('PROOF_UNCLEAR'); // with the reason
 
     // complete the withdrawal after "sending the money"
     await page.goto('/finance/withdrawals');
@@ -106,6 +113,7 @@ test.describe('Finance, with the real backend', () => {
     await completeDialog.getByRole('button', { name: 'The transfer was made' }).click();
     await expect(page.getByText('Completed: 4.00 JOD paid out.')).toBeVisible();
     expect((await apiCounts('finance')).pendingWithdrawals).toBe(before.pendingWithdrawals - 1);
+    await sara.waitFor('WITHDRAWAL_COMPLETED');
 
     // reverse the approved top-up: a new row, the original stays
     await page.goto('/finance/transactions');
@@ -122,6 +130,10 @@ test.describe('Finance, with the real backend', () => {
     const after = await ledger('userId=4');
     expect(after.some((t) => t.type === 'reversal' && t.reversesId === approved?.id && t.amount === '-10.00')).toBe(true);
     expect(after.some((t) => t.id === approved?.id)).toBe(true); // the original is still there
+    // the wallet the app reads is back where it was (a reversal sends no notification, the app reads the balance when it opens the wallet)
+    expect(Number((await asUser<{ balance: string }>(userToken(4), '/wallet')).data.balance)).toBeCloseTo(Number(khaledBefore), 2);
+    khaled.close();
+    sara.close();
     await expectNoAxeViolations(page);
   });
 });

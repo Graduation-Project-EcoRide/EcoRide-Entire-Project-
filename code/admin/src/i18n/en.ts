@@ -19,6 +19,7 @@ export const t = {
     auditLog: 'Audit log',
     reports: 'Reports',
     menu: 'Main menu',
+    skip: 'Skip to the main content',
     openMenu: 'Open the menu',
   },
   roles: { super_admin: 'Super Admin', support: 'Support', finance: 'Finance', verification: 'Verification' },
@@ -641,7 +642,6 @@ export const t = {
     loading: 'Loading the file…',
   },
   pages: {
-    comingIn: (phase: string) => `This page is built in phase ${phase} of the admin roadmap.`,
     notFoundTitle: 'Page not found',
     notFoundText: 'This address does not match a page of the dashboard.',
     noAccessTitle: 'No access',

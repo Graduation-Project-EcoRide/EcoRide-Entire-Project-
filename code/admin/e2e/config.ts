@@ -3,6 +3,9 @@ export const API_PORT = 3100;
 export const WEB_PORT = 5174;
 export const API_URL = `http://localhost:${API_PORT}`;
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
+/** The production build, served by `vite preview` with the production security headers (the CSP test). */
+export const PREVIEW_PORT = 5175;
+export const PREVIEW_URL = `http://localhost:${PREVIEW_PORT}`;
 
 /** The seed admins of code/DataBase/seed.sql (password Test@1234, test data for ecoride_test only). */
 export const SEED_PASSWORD = 'Test@1234';
@@ -28,3 +31,6 @@ export const TOKENS_FILE = 'e2e/.auth/tokens.json';
 
 /** Where the website keeps the token (src/features/auth/tokenStorage.ts). */
 export const TOKEN_STORAGE_KEY = 'ecoride.admin.token';
+
+/** The seed users the cross-app tests listen as (their sockets): Layla and Omar (drivers), Sara and Khaled (passengers), Nour (applicant), Yousef (a driver with nothing waiting on him). */
+export const SEED_USER_IDS = [1, 2, 3, 4, 5, 10] as const;

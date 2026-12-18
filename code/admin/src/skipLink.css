@@ -1,0 +1,17 @@
+/* "Skip to the main content": off the screen until the keyboard reaches it, then the first thing on the page (WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  left: -10000px;
+  top: 8px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-white);
+  color: var(--mantine-color-teal-9);
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 8px;
+  outline: 3px solid var(--mantine-color-teal-9);
+  outline-offset: 2px;
+}

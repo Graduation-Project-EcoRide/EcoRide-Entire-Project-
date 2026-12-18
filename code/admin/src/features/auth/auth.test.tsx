@@ -258,7 +258,7 @@ describe('the pages of each role', () => {
     await screen.findByRole('heading', { level: 1, name: 'Home' });
     for (const module of modulesFor(role)) {
       await userEvent.setup().click(menu().getByRole('link', { name: module.label }));
-      expect(await screen.findByRole('heading', { level: 1, name: module.label })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: module.label }, { timeout: 8000 })).toBeInTheDocument(); // a page's code is loaded when it is first opened
     }
   });
 

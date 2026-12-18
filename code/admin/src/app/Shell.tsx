@@ -23,6 +23,18 @@ export function Shell({ admin }: { admin: Admin }) {
   const counts = useCounts();
 
   return (
+    <>
+      {/* the first stop of the keyboard: skips the menu (WCAG 2.4.1), visible only while it has the focus */}
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
+        {t.nav.skip}
+      </a>
     <AppShell header={{ height: 60 }} navbar={{ width: 270, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding="lg">
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
@@ -77,10 +89,11 @@ export function Shell({ admin }: { admin: Admin }) {
         </AppShell.Section>
       </AppShell.Navbar>
 
-      <AppShell.Main>
+      <AppShell.Main id="main" tabIndex={-1} style={{ outline: 'none' }}>
         <Outlet />
       </AppShell.Main>
     </AppShell>
+    </>
   );
 }
 

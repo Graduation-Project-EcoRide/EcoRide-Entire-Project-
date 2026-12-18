@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiCounts, apiDriverProfile, applicantToken, expectNoAxeViolations, openAs, tokenFor, writeSeedDocumentFiles } from './helpers';
+import { apiCounts, apiDriverProfile, applicantToken, asUser, expectNoAxeViolations, freshUserToken, openAs, openPhone, tokenFor, userToken, writeSeedDocumentFiles } from './helpers';
 
 const queueRow = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
 
@@ -66,6 +66,7 @@ test.describe('Verification, with the real backend', () => {
   test('approving an application: the driver becomes approved on the phone side, and the queue shrinks', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1280', 'a decision is made once, at 1280');
     const before = (await apiCounts('verification')).pendingVerificationItems;
+    const nour = await openPhone(userToken(5)); // the driver's app
     await openAs(page, tokenFor('verification'), '/verification');
     await queueRow(page, 'Nour Saleh').getByRole('link').click();
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
@@ -79,10 +80,14 @@ test.describe('Verification, with the real backend', () => {
     await expect(queueRow(page, 'Nour Saleh')).toHaveCount(0);
     expect((await apiCounts('verification')).pendingVerificationItems).toBe(before - 1);
     expect((await apiDriverProfile(applicantToken())).status).toBe('approved'); // what the driver's app shows
+    await nour.waitFor('DRIVER_APPROVED'); // and the notification that opens it
+    nour.close();
   });
 
   test('rejecting a vehicle change: a reason is required, and the old vehicle stays', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1280', 'a decision is made once, at 1280');
+    const omarToken = freshUserToken(2); // the cross-app test suspended and reinstated Omar: his old token was revoked
+    const omar = await openPhone(omarToken);
     await openAs(page, tokenFor('verification'), '/verification');
     await queueRow(page, 'Omar Nasser').getByRole('link').click();
     await page.getByRole('button', { name: 'Reject', exact: true }).click();
@@ -93,6 +98,11 @@ test.describe('Verification, with the real backend', () => {
     await dialog.getByRole('button', { name: 'Reject', exact: true }).click();
     await expect(page.getByText('Omar Nasser: rejected.')).toBeVisible();
     await expect(queueRow(page, 'Omar Nasser')).toHaveCount(0);
+    const refused = await omar.waitFor('VEHICLE_CHANGE_REJECTED');
+    expect(JSON.stringify(refused.params)).toContain('INSURANCE_INVALID');
+    const profile = await asUser<{ status: string; pendingVehicle: unknown }>(omarToken, '/driver/profile');
+    expect(profile.data.pendingVehicle).toBeNull(); // the app shows no change waiting, and the old vehicle
+    omar.close();
   });
 
   test('an item decided meanwhile says so instead of failing', async ({ page }, testInfo) => {

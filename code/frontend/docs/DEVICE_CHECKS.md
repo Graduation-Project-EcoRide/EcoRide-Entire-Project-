@@ -337,3 +337,22 @@ Also check that numbers and names keep their order inside Arabic text (for examp
 - Phone and Android version: ______________
 - Failures (ID and a short note, with screenshots): 
 - Anything surprising that is not on this list:
+
+## Admin website and the app together (admin roadmap A9), 2026-12-18
+
+Android emulator (Pixel_8) in Expo Go, signed in as the seed driver Layla Haddad, against the backend on `ecoride_test`. The admin
+actions were sent to the same admin API the website calls (the website itself was driven in the automated browser tests, `code/admin/e2e/`),
+and the app was watched live, without touching it. Not checked by hand: driver approval and ticket resolution (the automated tests check
+the notification and the state the app reads), the push (FCM) delivery, and the iPhone.
+
+| Row | What was done | Result |
+|---|---|---|
+| Top-up approval | Layla asked for 5.00 JOD; Finance approved it | The balance on Home went 12.65 → 17.65 JOD at once and the notification dot appeared |
+| Force-cancel | Support force-cancelled Layla's available ride | The ride left "My rides" at once; the in-progress ride stayed |
+| Maintenance broadcast | Super Admin announced maintenance 3 days ahead | The banner "Planned maintenance on 21 Dec 2026, 20:03 (Jordan time): ..." appeared on Home with Dismiss |
+| Suspension | Support suspended Layla | The app went to the login screen at once with "Your session ended. Log in again." |
+| Reinstatement | Support reinstated her | Done through the API (she can sign in again) |
+
+Observation: after a suspension the sign-in screen shows the generic "Your session ended" text, not the reason or "your account is suspended".
+The roadmap's Part C says "the sign-in screen with the reason". The notification (`ACCOUNT_SUSPENDED`) does arrive first; the app signs out
+before showing it. Reported to the owner as a possible improvement (a mobile change), not changed.

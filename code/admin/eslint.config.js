@@ -6,7 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'code', 'documentation',  'coverage', 'playwright-report', 'test-results', 'src/api/generated'] },
+  { ignores: ['dist', 'dist-e2e', 'code', 'documentation',  'coverage', 'playwright-report', 'test-results', 'src/api/generated', 'e2e/mint-tokens.cjs'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

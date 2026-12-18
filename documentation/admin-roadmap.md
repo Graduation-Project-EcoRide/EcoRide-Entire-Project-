@@ -16,8 +16,8 @@ The backend for it is already built and tested (backend phases B3, B8 to B13, B2
 | A6 | Support and moderation | **done 2026-12-18, waiting for the owner's approval** |
 | A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | **done 2026-12-18, waiting for the owner's approval** |
 | A8 | Reports | **done 2026-12-18, waiting for the owner's approval** |
-| A9 | The admin and the phone together (cross-app checks) | not started |
-| A10 | Hardening, accessibility and deployment | not started |
+| A9 | The admin and the phone together (cross-app checks) | **done 2026-12-18, waiting for the owner's approval** |
+| A10 | Hardening, accessibility and deployment | **done 2026-12-18, waiting for the owner's approval** |
 
 Update this table at the end of each phase.
 
@@ -347,6 +347,36 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 2. A device pass, by hand: the website in a browser and the app on the emulator, both on `ecoride_test`, for these rows: driver approval, top-up approval, ticket resolution, suspension, force-cancel, maintenance broadcast, and a settings change (G1). Record the results in `code/frontend/docs/DEVICE_CHECKS.md` (a new section) and in this roadmap.
 3. Fix what fails, or report it as a gap.
 
+**As built (2026-12-18).**
+
+- **Results:** the website's checks all pass: typecheck, lint (zero warnings), `api:check`, build, `check:bundle`, 295 component and unit tests, and 152 browser tests (130 passed, 22 skipped by design: decisions are made once, at 1280 px) against the real backend. The backend (1304 tests) and the app (878 smoke, 69 live) were not changed in this round.
+- **Where:** `code/admin/e2e/cross-app.spec.ts` (new), phone-side checks added to the decision chains of `verification.spec.ts`, `finance.spec.ts`, `support.spec.ts` and `super.spec.ts`; helpers in `e2e/helpers.ts` (`openPhone`, `asUser`, `userToken`, `freshUserToken`) and `e2e/mint-tokens.cjs`. The phone is a real Socket.io connection with the user's own token plus the same REST calls the app makes. The user tokens are made by the backend's own token code in the global setup (no extra sign-ins: the backend allows 20 per 15 minutes per address).
+- **Part C rows proved on the real stack** (the admin action through the website in Chromium, then what the user's side receives and reads):
+
+| Row | Notification / event the phone received | State the app then read |
+|---|---|---|
+| Approve a driver application | `DRIVER_APPROVED` | `GET /driver/profile` status approved |
+| Reject a vehicle change | `VEHICLE_CHANGE_REJECTED` with the reason code | no change waiting, old vehicle kept |
+| Approve a top-up | `TOPUP_APPROVED` | wallet balance +10.00 |
+| Reject a top-up | `TOPUP_REJECTED` with the reason code | – |
+| Complete a withdrawal | `WITHDRAWAL_COMPLETED` | – |
+| Reject a withdrawal | `WITHDRAWAL_REJECTED` with the reason | the held amount released |
+| Reverse a ledger row | (none, by design) | wallet balance back where it was |
+| Suspend a driver | `ACCOUNT_SUSPENDED`; passengers `RIDE_CANCELLED_DRIVER_SUSPENDED`; the socket is closed | the old token gets 401; the booking reads cancelled; after reinstating, a new token works |
+| Ban a user | `ACCOUNT_BANNED`; socket closed | old token 401, a new token 403, no Reinstate offered |
+| Force-cancel a ride | `RIDE_CANCELLED_BY_SUPPORT` to the driver and the accepted passenger | booking reads cancelled |
+| Ticket status / resolve | `TICKET_UPDATED`, `TICKET_RESOLVED` with the text | the ticket the app reads has the status and resolution |
+| Cash decision (paid) | `FARE_PAID` + `booking:updated` | booking `paymentStatus` paid |
+| Reverse a no-show | `NO_SHOW_REVERSED` to passenger and driver | wallets +1.00 / -1.00 |
+| Refund a fare | `FARE_REFUNDED` | wallets +1.35 / -1.35 |
+| Reverse a compensation | (none: the backend sends none) | wallets: the driver +1.00, the passenger -1.00 (this also proves the direction fixed in the review) |
+| Maintenance broadcast | `MAINTENANCE` with the message | – |
+| Change a setting (G1) | `settings:updated` `{ key }` | `GET /settings/public` shows the new rate |
+
+- **Device pass by hand** (Android emulator, Expo Go, the seed driver): top-up approval (balance 12.65 → 17.65 at once), force-cancel (the ride left My rides), maintenance broadcast (the banner), suspension (signed out at once), reinstatement. The admin actions came from the admin API the website calls (the website itself is driven in the browser tests). Results are in `code/frontend/docs/DEVICE_CHECKS.md`. Not done by hand: driver approval and ticket resolution (the automated rows above cover them), real push delivery (FCM), an iPhone.
+- **Gaps found:** (1) after a suspension the sign-in screen says "Your session ended. Log in again." and not that the account is suspended (Part C says "with the reason"): the socket closes the session before the app can show `ACCOUNT_SUSPENDED`. A small mobile change, **Outside the plan: needs the owner's yes**. (2) Nothing else failed; no admin action was found that does not reach the phone, except the two the backend does not notify on purpose (ledger reversal, compensation reversal).
+
+
 ### A10. Hardening, accessibility and deployment
 
 **Goal:** ready to deploy and to present.
@@ -356,6 +386,15 @@ Each phase lists its goal, the steps, the checks and what "done" means. Every ph
 3. Security: the production CSP and security headers (A-4.2), and a check that no token or secret is in the bundle, the URLs or the logs.
 4. Deployment notes: `npm run build` produces static files; served by Nginx on the Oracle VM (same server as the backend, its own host name or path); `VITE_API_BASE_URL`; the backend's `CORS_ORIGINS` gets the website's origin; HTTPS only (NFR03).
 5. Final documentation: README, this roadmap's progress table, and the list of changes the owner makes in the requirements document (if any), in `documentation/backend-fixes.md` section 5.
+
+**As built (2026-12-18).**
+
+- **Accessibility:** axe runs on every page and dialog in the component tests and in the real browser (since A2). New: `e2e/keyboard.spec.ts` walks the Tab key through every page of every role (a name and a visible focus ring at every stop), checks that a dialog takes the focus, keeps it, closes with Escape and gives it back, and that tables and dialogs have names. A **"Skip to the main content" link** is now the first stop (WCAG 2.4.1); it was missing.
+- **Performance:** every module is loaded when first opened (`src/app/router.tsx`). The main file went from 1,384 kB to 809 kB (248 kB gzipped); the charts library (470 kB, 130 kB gzipped) loads only with Reports; each other page is 1 to 9 kB. The unused `@mantine/dates` and `dayjs` were removed (the stylesheet is 36 kB smaller). Lists are paged as the API pages them (Previous / Next).
+- **Security:** `deploy/securityHeaders.ts` is the one source of the production headers: a Content-Security-Policy (scripts only from the site, no inline script, no eval; connections only to the site, the API and its socket; no framing), `nosniff`, `X-Frame-Options`, no referrer, a permissions policy, and HSTS in Nginx. `npm run preview` serves the build with them. `e2e/csp.spec.ts` runs the production build with these headers in the browser: the pages (a dialog, the charts, the live socket) work with **no policy violation**, an injected inline script does not run, the token is only in `sessionStorage`. It found one real problem: Zod tried `new Function`, which the policy refuses (reported as a violation although Zod fell back); fixed by telling Zod not to (`src/zodConfig.ts`). `npm run check:bundle` (with its own test) fails if `dist/` holds a token, a private key, an API key, the seed password or a source map. The Nginx server block and header snippet are in `deploy/`; a test checks that the snippet says what the browser tests ran with.
+- **Deployment notes:** README section "Deploy (production)": build with the API address, check the bundle, copy `dist/` to the VM, Nginx, `CORS_ORIGINS`, HTTPS only, how to check, how to roll back.
+- **Decision (needs the owner's yes, not done):** the **styles may be inline** (`style-src 'unsafe-inline'`) because Mantine writes styles into the page at run time. Scripts are strict. Removing it would need a nonce from the server; it is the usual price of this library and the risk is low, but it is a weaker policy than the roadmap's "strict" wording, so it is reported here.
+- **Not done:** the production deployment itself (no server was given); a screen-reader run by ear (the labels, names and roles are checked by axe and the keyboard test, but no NVDA or VoiceOver session was done).
 
 ---
 

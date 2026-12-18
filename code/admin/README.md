@@ -43,10 +43,27 @@ Seed admins on `ecoride_test` (password `Test@1234`): `super` (Super Admin), `su
 | `npm run lint` | ESLint with zero warnings allowed: TypeScript rules, React hooks, accessibility (`jsx-a11y`), no `console`, no `any`, no `dangerouslySetInnerHTML` |
 | `npm test` | Vitest and Testing Library in jsdom, with the API mocked by MSW (typed from the backend's API description) and an axe accessibility check. The files run one after another (`fileParallelism: false`): starting many workers at once sometimes failed every file with "failed to find the runner" on Windows; about 2 minutes |
 | `npm run test:e2e` | Playwright (headless Chromium, at 1280 px and 1024 px wide) against the **real** backend and website. It rebuilds `ecoride_test` with the seed first, then starts the backend on port 3100 and the website on port 5174, so a dev server is not disturbed (but `ecoride_test` is reset, like `npm test` in `code/backend`). `HEADED=1 npm run test:e2e` opens a visible browser to watch. The HTML report is in `playwright-report/`. **The backend allows 20 sign-ins per 15 minutes per address**, so the setup signs each seed admin in once and keeps the tokens (`e2e/.auth/`, git-ignored), and only the tests of the sign-in itself really sign in (in the 1280 px project only, about 16 sign-ins per run): add a real sign-in to a test only when the sign-in is what it tests |
+| `npm run check:bundle` | After a build: fails if `dist/` holds a token, a key, the seed password or a source map; prints the sizes |
 | `npm run api:sync` | Regenerates `src/api/generated/schema.d.ts` from `code/backend/docs/openapi.yaml`. Run it after every backend API change |
 | `npm run api:check` | Fails if that file is behind the backend (run before a commit that follows a backend change) |
 
 Before a phase is called done: `typecheck`, `lint`, `test`, `test:e2e` and `api:check` all pass, and the phase's pages were opened in a browser at both widths.
+
+## Deploy (production)
+
+The website is static files; nothing runs on the server except Nginx. It goes on the Oracle VM beside the backend, on its own host name,
+over HTTPS only (NFR03).
+
+1. **Build for the backend's address.** `VITE_API_BASE_URL` is read when the site is **built** (not when it is served): `VITE_API_BASE_URL=https://api.example.org npm run build`. It is not a secret. Never put a key in a `VITE_` variable.
+2. **Check the build.** `npm run check:bundle` fails if the files in `dist/` hold a token, a private key, an API key, the seed password or a source map, and prints the sizes. `npm run preview` serves the build on port 4173 **with the production security headers**, for a look.
+3. **Copy `dist/`** to `/var/www/ecoride-admin` on the server (keep the previous folder until the new one works: rolling back is moving it back).
+4. **Nginx.** `deploy/nginx.conf` is the server block (HTTP goes to HTTPS, every address the router knows is answered by `index.html`, the hashed files in `assets/` are cached for a year, `index.html` never). `deploy/security-headers.conf` goes to `/etc/nginx/snippets/ecoride-admin-headers.conf` with the two placeholders replaced by the backend's origin (`https://...` and `wss://...`). Replace `ADMIN_HOST` and set up the certificate (certbot or the host's own).
+5. **The backend** needs the website's origin in `CORS_ORIGINS` (comma separated, no trailing slash), for example `CORS_ORIGINS=https://admin.example.org`, then a restart. The browser connects to the API and to its Socket.io directly (they are on another host name), so nothing is proxied.
+6. **Check it.** Open the site, sign in as each role, and look at the browser console: there must be no Content-Security-Policy message. `npm run test:e2e` does this check against the production build and the same headers (`e2e/csp.spec.ts`).
+
+The policy allows scripts only from the site itself (no inline script, no eval), connections only to the site and the API, no framing of the site. Styles may be inline because Mantine writes its styles into the page. A change of the policy is made in `deploy/securityHeaders.ts` and `deploy/security-headers.conf` together (a test compares them).
+
+**Size.** The first page loads one main file (about 810 kB, 250 kB gzipped) and the stylesheet; every module loads its own small file when it is first opened. The charts library (about 470 kB, 130 kB gzipped) comes only with the Reports page.
 
 ## Layout
 
@@ -62,12 +79,13 @@ src/features/   one folder per feature: its pages, components, hooks and query k
                 auth/ is the sign-in page, the session (AuthProvider: restore after a refresh, expiry timer, 401 handling,
                 change password, log out everywhere), the account panel and the route guards (RequireAuth, RequireModule)
 src/pages/      the pages that belong to no feature (home, not found, no access)
+deploy/         the production security headers (securityHeaders.ts, the one source), the Nginx server block and header snippet, and the tests that keep them equal
 src/lib/        helpers with no UI (money, Jordan time and dates, category labels, useNow)
 src/i18n/en.ts  every text the admin sees (English only; one file so another language can be added)
 src/theme.ts    the only place where colours are written
 src/test/       test setup: the MSW server, typed API mocks, the axe helper, render helper
 e2e/            Playwright tests and the setup that starts the stack
-scripts/        api-sync.mjs
+scripts/        api-sync.mjs, check-bundle.mjs
 ```
 
 ## The rules in short (full text: roadmap Part A)

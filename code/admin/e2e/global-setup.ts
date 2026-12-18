@@ -2,7 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_PORT, API_URL, SEED_ADMINS, SEED_PASSENGER, SEED_DRIVER_APPLICANT, SEED_PASSWORD, TOKENS_FILE, WEB_PORT, WEB_URL, type SeedRole } from './config';
+import { SEED_USER_IDS, PREVIEW_PORT, PREVIEW_URL, API_PORT, API_URL, SEED_ADMINS, SEED_PASSENGER, SEED_DRIVER_APPLICANT, SEED_PASSWORD, TOKENS_FILE, WEB_PORT, WEB_URL, type SeedRole } from './config';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ADMIN = path.resolve(here, '..');
@@ -42,6 +42,11 @@ async function saveSeedTokens(): Promise<void> {
   const nour = await fetch(`${API_URL}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: SEED_DRIVER_APPLICANT.phone, password: SEED_PASSWORD }) });
   if (!nour.ok) throw new Error(`The seed driver applicant could not sign in (HTTP ${nour.status}).`);
   tokens.applicant = ((await nour.json()) as { data: { token: string } }).data.token;
+  // the other seed users the cross-app tests listen as: tokens made with the backend's own code, not by signing in (the sign-in limit)
+  const minted = spawnSync(process.execPath, [path.join(ADMIN, 'e2e', 'mint-tokens.cjs'), ...SEED_USER_IDS.map(String)], { cwd: BACKEND, encoding: 'utf8', env: { ...process.env, DB_NAME: 'ecoride_test' } });
+  if (minted.status !== 0) throw new Error(`Making the user tokens failed: ${minted.stderr}`);
+  const byId = JSON.parse(minted.stdout) as Record<string, string>;
+  for (const id of SEED_USER_IDS) tokens[`user${String(id)}`] = byId[String(id)] ?? '';
   fs.mkdirSync(path.dirname(path.join(ADMIN, TOKENS_FILE)), { recursive: true });
   fs.writeFileSync(path.join(ADMIN, TOKENS_FILE), JSON.stringify(tokens));
 }
@@ -60,7 +65,7 @@ export default async function globalSetup(): Promise<() => void> {
 
   const backend = spawn(process.execPath, ['src/server.js'], {
     cwd: BACKEND,
-    env: { ...process.env, DB_NAME: 'ecoride_test', SCHEDULER_ENABLED: 'false', PORT: String(API_PORT), CORS_ORIGINS: WEB_URL, OTP_TRANSPORT: 'console', NODE_ENV: 'development' },
+    env: { ...process.env, DB_NAME: 'ecoride_test', SCHEDULER_ENABLED: 'false', PORT: String(API_PORT), CORS_ORIGINS: `${WEB_URL},${PREVIEW_URL}`, OTP_TRANSPORT: 'console', NODE_ENV: 'development' },
     stdio: 'ignore',
   });
   const web = spawn(process.execPath, [path.join(ADMIN, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', String(WEB_PORT), '--strictPort', '--bypass-lock'], {
@@ -68,13 +73,21 @@ export default async function globalSetup(): Promise<() => void> {
     env: { ...process.env, VITE_API_BASE_URL: API_URL, VITE_CACHE_DIR: 'node_modules/.vite-e2e' },
     stdio: 'ignore',
   });
+  // the production build, served with the production security headers, for the CSP test
+  const vite = path.join(ADMIN, 'node_modules', 'vite', 'bin', 'vite.js');
+  const buildEnv = { ...process.env, VITE_API_BASE_URL: API_URL, VITE_CACHE_DIR: 'node_modules/.vite-e2e' };
+  const built = spawnSync(process.execPath, [vite, 'build', '--outDir', 'dist-e2e', '--emptyOutDir'], { cwd: ADMIN, env: buildEnv, encoding: 'utf8' });
+  if (built.status !== 0) throw new Error(`Building the website for the CSP test failed:\n${built.stdout}\n${built.stderr}`);
+  const preview = spawn(process.execPath, [vite, 'preview', '--port', String(PREVIEW_PORT), '--strictPort', '--outDir', 'dist-e2e'], { cwd: ADMIN, env: buildEnv, stdio: 'ignore' });
   const stop = () => {
     backend.kill();
     web.kill();
+    preview.kill();
   };
   try {
     await waitFor(`${API_URL}/api/v1/health`, 'The backend', backend);
     await waitFor(WEB_URL, 'The website', web);
+    await waitFor(PREVIEW_URL, 'The built website', preview);
     await saveSeedTokens();
   } catch (error) {
     stop();

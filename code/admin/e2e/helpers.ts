@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
+import { io } from 'socket.io-client';
 import { API_URL, SEED_ADMINS, SEED_PASSWORD, TOKENS_FILE, TOKEN_STORAGE_KEY, type SeedRole } from './config';
 
 const ADMIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -171,4 +173,94 @@ export function writeSeedDocumentFiles(): void {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, png);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The phone's side (roadmap A9): what a user's app would receive and read after an admin acts on the website.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The token of a seed user, made by the global setup with the backend's own code. */
+export function userToken(userId: number): string {
+  const tokens = JSON.parse(fs.readFileSync(path.join(ADMIN_DIR, TOKENS_FILE), 'utf8')) as Record<string, string>;
+  const token = tokens[`user${String(userId)}`];
+  if (!token) throw new Error(`No saved token for user ${String(userId)}.`);
+  return token;
+}
+
+/** A new token for a seed user with its current token version (after a suspension the saved one is revoked). */
+export function freshUserToken(userId: number): string {
+  const minted = spawnSync(process.execPath, [path.join(ADMIN_DIR, 'e2e', 'mint-tokens.cjs'), String(userId)], {
+    cwd: path.resolve(ADMIN_DIR, '..', 'backend'),
+    encoding: 'utf8',
+    env: { ...process.env, DB_NAME: 'ecoride_test' },
+  });
+  if (minted.status !== 0) throw new Error(`Making a token failed: ${minted.stderr}`);
+  return (JSON.parse(minted.stdout) as Record<string, string>)[String(userId)] ?? '';
+}
+
+/** A request to the API as a user, as the mobile app makes it. */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller says what the endpoint answers, as with openapi-fetch
+export async function asUser<T>(token: string, apiPath: string, init: { method?: string; body?: unknown } = {}): Promise<{ status: number; data: T }> {
+  const response = await fetch(`${API_URL}/api/v1${apiPath}`, {
+    method: init.method ?? 'GET',
+    headers: { Authorization: `Bearer ${token}`, ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  const text = await response.text();
+  return { status: response.status, data: (text ? (JSON.parse(text) as { data: T }).data : null) as T };
+}
+
+export interface PhoneNotification {
+  type: string;
+  params: Record<string, unknown>;
+}
+
+export interface Phone {
+  /** Every notification received so far, oldest first. */
+  notifications: PhoneNotification[];
+  /** Every event of another name (booking:updated, ride:updated, settings:updated) with its payload. */
+  events: { name: string; payload: unknown }[];
+  /** Waits (up to 10 s) for a notification of this type and returns it. */
+  waitFor: (type: string) => Promise<PhoneNotification>;
+  /** Waits (up to 10 s) for an event of this name. */
+  waitForEvent: (name: string) => Promise<unknown>;
+  /** True once the server closed this socket (a revoked token). */
+  closedByServer: () => boolean;
+  close: () => void;
+}
+
+/** Opens the socket of a user's app (the same token and the same events as the mobile app) and collects what arrives. */
+export async function openPhone(token: string): Promise<Phone> {
+  const socket = io(API_URL, { auth: { token }, transports: ['websocket'], reconnection: false });
+  const notifications: PhoneNotification[] = [];
+  const events: { name: string; payload: unknown }[] = [];
+  let closed = false;
+  socket.on('notification', (n: PhoneNotification) => notifications.push(n));
+  socket.onAny((name: string, payload: unknown) => {
+    if (name !== 'notification') events.push({ name, payload });
+  });
+  socket.on('disconnect', (reason) => {
+    if (reason === 'io server disconnect') closed = true;
+  });
+  await new Promise<void>((resolve, reject) => {
+    socket.once('connect', resolve);
+    socket.once('connect_error', (error) => { reject(error); });
+  });
+  const until = async <T>(find: () => T | undefined, what: string): Promise<T> => {
+    const end = Date.now() + 10_000;
+    while (Date.now() < end) {
+      const found = find();
+      if (found !== undefined) return found;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(`The phone never received ${what}. It received: ${JSON.stringify(notifications.map((n) => n.type))}.`);
+  };
+  return {
+    notifications,
+    events,
+    waitFor: (type) => until(() => notifications.find((n) => n.type === type), `the notification ${type}`),
+    waitForEvent: async (name) => (await until(() => events.find((e) => e.name === name), `the event ${name}`)).payload,
+    closedByServer: () => closed,
+    close: () => { socket.close(); },
+  };
 }
