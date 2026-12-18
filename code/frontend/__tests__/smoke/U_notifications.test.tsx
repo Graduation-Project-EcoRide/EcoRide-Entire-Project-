@@ -82,6 +82,31 @@ describe("U. Live connection and notifications", () => {
     expect(mockSockets.open()).toHaveLength(0);
   });
 
+  forLangs("U2c", "a suspension: the session ends and Login says the account is suspended, with the reason", async ({ lang, t }) => {
+    await signedIn(lang, t);
+    // the server sends the notification first, then revokes the session (the refusal itself has no reason)
+    await pushNotification("ACCOUNT_SUSPENDED", { reason: "Repeated late cancellations" });
+    await act(async () => {
+      mockSockets.last()?.deliver("connect_error", new Error("UNAUTHENTICATED"));
+    });
+    await settle();
+    expect(isAt.login(t)).toBe(true);
+    expect(hasText(t("Your account was suspended: Repeated late cancellations", "تم إيقاف حسابك: Repeated late cancellations"))).toBe(true);
+    expect(hasText(t("Your session ended. Log in again.", "انتهت جلستك. سجّل الدخول مجدداً."))).toBe(false);
+  });
+
+  forLangs("U2d", "a ban: Login says the account was banned, with the reason", async ({ lang, t }) => {
+    await signedIn(lang, t);
+    await pushNotification("ACCOUNT_BANNED", { reason: "Fraud" });
+    await act(async () => {
+      mockSockets.last()?.deliver("connect_error", new Error("UNAUTHENTICATED"));
+    });
+    await settle();
+    expect(isAt.login(t)).toBe(true);
+    expect(hasText(t("Your account was banned: Fraud", "تم حظر حسابك: Fraud"))).toBe(true);
+    expect(hasText(t("Your session ended. Log in again.", "انتهت جلستك. سجّل الدخول مجدداً."))).toBe(false);
+  });
+
   it("U2b: a socket the server closed is opened again; another error keeps the session", async () => {
     const t = makeTr("en");
     await renderApp();

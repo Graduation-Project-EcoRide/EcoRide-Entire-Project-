@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ApiError } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import { setMode } from "../../api/me";
-import { Card, PageScroll, SectionTitle, Txt } from "../../components/primitives";
+import { listUpcomingRides } from "../../api/rides";
+import { Button, Card, PageScroll, SectionTitle, Txt } from "../../components/primitives";
 import { AppIcon, PersonRow, SettingRow } from "../../components/shared";
 import { UserPhoto } from "../../components/UserPhoto";
 import { palette, radius } from "../../theme";
@@ -38,8 +40,18 @@ export function SettingsScreen() {
             ? { title: tr("Apply to drive", "التقديم كسائق"), detail: tr("Rejected: you can apply again", "مرفوض: يمكنك التقديم مجدداً") }
             : { title: tr("Apply to drive", "التقديم كسائق"), detail: tr("Vehicle and document details", "بيانات المركبة والوثائق") };
 
-  const toggleDriver = async () => {
+  // Switching away from Driver while a ride is in progress asks first: the ride goes on, but its screen is hidden until the driver switches back.
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const toggleDriver = async (confirmed = false) => {
     try {
+      if (isDriver && !confirmed) {
+        const rides = await listUpcomingRides().catch(() => []);
+        if (rides.some((ride) => ride.status === "in_progress")) {
+          setConfirmSwitch(true);
+          return;
+        }
+      }
+      setConfirmSwitch(false);
       const user = await setMode(isDriver ? "passenger" : "driver");
       setUser(user);
       setIsDriver(user.lastMode === "driver");
@@ -74,8 +86,16 @@ export function SettingsScreen() {
           icon="swap-horizontal-outline"
           title={tr("Switch role", "تبديل الدور")}
           detail={isDriver ? tr("Driver", "سائق") : tr("Passenger", "راكب")}
-          onPress={toggleDriver}
+          onPress={() => void toggleDriver()}
         />
+      ) : null}
+      {confirmSwitch ? (
+        <Card>
+          <Txt size={14} weight="700">{tr("A ride is in progress", "هناك رحلة جارية")}</Txt>
+          <Txt size={13} color={palette.muted}>{tr("The ride continues, but you will not see it until you switch back to Driver. Switch anyway?", "الرحلة مستمرة، لكنك لن تراها حتى تعود إلى وضع السائق. هل تريد التبديل؟")}</Txt>
+          <Button title={tr("Switch anyway", "بدّل على أي حال")} onPress={() => void toggleDriver(true)} />
+          <Button title={tr("Stay as Driver", "البقاء كسائق")} secondary onPress={() => setConfirmSwitch(false)} />
+        </Card>
       ) : null}
       <SettingRow icon="car-sport-outline" title={driverRow.title} detail={driverRow.detail} onPress={() => go("driverApply")} />
       <SettingRow

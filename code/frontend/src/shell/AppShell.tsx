@@ -15,7 +15,9 @@ import { AppIcon, BrandMark } from "../components/shared";
 import { logout as logoutRequest } from "../api/auth";
 import { setUnauthorizedHandler } from "../api/client";
 import { errorMessage } from "../api/errors";
+import { notificationText } from "../notifications/describe";
 import { UnreadDot } from "../notifications/UnreadDot";
+import { useStoppedAccount } from "../notifications/useStoppedAccount";
 import { useEndSession } from "../state/useEndSession";
 import { palette, radius } from "../theme";
 import { useAndroidBack } from "../hooks";
@@ -64,10 +66,13 @@ export function AppShell() {
     endSession();
   };
 
-  // The backend refused this session (revoked, expired, suspended): back to Login with a notice.
+  // The backend refused this session (revoked, expired, suspended): back to Login with a notice. After a suspension or a
+  // ban the notice says so, with the reason (the notification arrives before the refusal; the refusal itself has none).
+  const takeStopped = useStoppedAccount();
   const onSessionRefused = useEffectEvent(() => {
+    const stopped = takeStopped();
     endSession();
-    showNotice(tr("Your session ended. Log in again.", "انتهت جلستك. سجّل الدخول مجدداً."));
+    showNotice(stopped ? notificationText(stopped, tr) : tr("Your session ended. Log in again.", "انتهت جلستك. سجّل الدخول مجدداً."));
   });
   useEffect(() => {
     setUnauthorizedHandler(() => onSessionRefused());

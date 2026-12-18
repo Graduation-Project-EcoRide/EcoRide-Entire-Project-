@@ -7,7 +7,7 @@ import { palette } from "../../theme";
 import { DriverHistory, PassengerHistory } from "./HistoryScreen";
 
 /**
- * The Activity tab, for both roles (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md): the trips waiting for a rating, rated
+ * The Activity tab, for both roles (docs/Archive/DRIVER_UI_PLAN.md, docs/Archive/PASSENGER_UI_PLAN.md): the trips waiting for a rating, rated
  * here, then the rides driven (driver) or the trips taken (passenger). It replaced the Map tab and the Ride history screen.
  */
 export function ActivityScreen() {

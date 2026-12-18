@@ -184,7 +184,7 @@ export function ActiveRide({ rideId }: { rideId: number }) {
       ) : (
         <>
           <Txt size={14} weight="700" style={{ textAlign: rtl ? "right" : "left" }}>{tr("This ride has ended.", "انتهت هذه الرحلة.")}</Txt>
-          {/* the rating right after the trip (docs/DRIVER_UI_PLAN.md): every passenger whose fare is paid; cash fares are rated later from Activity */}
+          {/* the rating right after the trip (docs/Archive/DRIVER_UI_PLAN.md): every passenger whose fare is paid; cash fares are rated later from Activity */}
           {people
             .filter((booking) => booking.status === "completed" && booking.paymentStatus === "paid" && booking.rating.given == null)
             .map((booking) => (

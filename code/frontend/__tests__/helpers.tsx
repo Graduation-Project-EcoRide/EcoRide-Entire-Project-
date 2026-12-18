@@ -223,7 +223,7 @@ export const tabs = {
   home: (t: Tr) => t("Home", "الرئيسية"),
   settings: (t: Tr) => t("Settings", "الإعدادات"),
   messages: (t: Tr) => t("Messages", "الرسائل"),
-  // the third tab of both roles (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md)
+  // the third tab of both roles (docs/Archive/DRIVER_UI_PLAN.md, docs/Archive/PASSENGER_UI_PLAN.md)
   activity: (t: Tr) => t("Activity", "النشاط"),
 };
 
@@ -348,7 +348,7 @@ export async function choosePlace(label: string, typed: string, address: string)
   await press(address);
 }
 
-/** The passenger's search steps (docs/PASSENGER_UI_PLAN.md): the pick-up and drop-off pickers. */
+/** The passenger's search steps (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up and drop-off pickers. */
 export const searchSteps = {
   findRide: (t: Tr) => t("Find a ride", "ابحث عن رحلة"),
   confirmPickUp: (t: Tr) => t("Confirm pick-up", "تأكيد نقطة الانطلاق"),

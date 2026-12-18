@@ -157,7 +157,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 - **Target phase:** backlog after Phase 6; revisit when real notifications or data exist.
 - **Priority:** Low.
 - **Status: RESOLVED** (integration Phase 2, 2026-12-12): the greeting is Good morning / afternoon / evening by the Jordan hour (`greetingPeriod` in `src/utils.ts`; the tests fix the clock at 10:00 in Jordan); the bell dot (`UnreadDot`) shows only while a notification is unread. `isAt.home` now matches any greeting.
-- **Later (2026-12-17):** the greeting itself was removed from both homes (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md), with `useGreeting` and `greetingPeriod`.
+- **Later (2026-12-17):** the greeting itself was removed from both homes (docs/Archive/DRIVER_UI_PLAN.md, docs/Archive/PASSENGER_UI_PLAN.md), with `useGreeting` and `greetingPeriod`.
 
 ## DI-14: `npm run web` was missing its dependencies
 

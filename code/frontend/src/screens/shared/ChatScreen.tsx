@@ -117,7 +117,7 @@ function DriverMessages() {
 }
 
 /**
- * The passenger's Messages (docs/PASSENGER_UI_PLAN.md): the drivers of the accepted bookings, and the requests still waiting for
+ * The passenger's Messages (docs/Archive/PASSENGER_UI_PLAN.md): the drivers of the accepted bookings, and the requests still waiting for
  * the driver's answer, whose chat is open too (F54). Each card opens the conversation.
  */
 function PassengerMessages() {
@@ -141,7 +141,7 @@ function PassengerMessages() {
 /**
  * Messages (FR23): one conversation per accepted booking. The backend has no list of conversations, so the list is built from the
  * bookings: the driver's accepted ones on the upcoming rides, the passenger's active ones with the chat open. Both pages have two
- * sections: the people the user rides with, and the requests (docs/DRIVER_UI_PLAN.md, docs/PASSENGER_UI_PLAN.md).
+ * sections: the people the user rides with, and the requests (docs/Archive/DRIVER_UI_PLAN.md, docs/Archive/PASSENGER_UI_PLAN.md).
  */
 export function ChatScreen() {
   const { isDriver } = useSession();

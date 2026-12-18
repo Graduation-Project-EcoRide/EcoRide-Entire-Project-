@@ -26,7 +26,7 @@ const NEARBY_GROUPS = [
 ] as const;
 
 /**
- * Find a ride (FR07, UC-03), step 3 of the search (docs/PASSENGER_UI_PLAN.md): the pick-up and the drop-off chosen on the map,
+ * Find a ride (FR07, UC-03), step 3 of the search (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up and the drop-off chosen on the map,
  * with the road route between them, each one changed on the map again; a day from today to 7 days ahead; then the rides that pass
  * near both. When none does, the closest rides going the passenger's way (F55), grouped as the backend orders them. The route is only
  * a preview of the passenger's own trip: the search itself matches the places, not this line.

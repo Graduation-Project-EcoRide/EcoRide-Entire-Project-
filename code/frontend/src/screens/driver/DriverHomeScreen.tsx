@@ -23,7 +23,7 @@ import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 
 /**
- * Driver home (docs/DRIVER_UI_PLAN.md): the available balance, the Create ride action and My rides (the upcoming rides and
+ * Driver home (docs/Archive/DRIVER_UI_PLAN.md): the available balance, the Create ride action and My rides (the upcoming rides and
  * the one in progress: its Open button goes to the active ride). Ratings are given after the trip and from the Activity tab, not here.
  */
 export function DriverHomeScreen() {

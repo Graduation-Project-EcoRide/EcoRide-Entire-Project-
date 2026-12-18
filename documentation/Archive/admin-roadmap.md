@@ -8,16 +8,16 @@ The backend for it is already built and tested (backend phases B3, B8 to B13, B2
 
 | Phase | What | Status |
 |---|---|---|
-| A1 | Project foundation | **done 2026-12-17, waiting for the owner's approval** |
-| A2 | Sign-in, session and roles | **done 2026-12-18, waiting for the owner's approval** |
-| A3 | The live layer and the home page | **done 2026-12-18, waiting for the owner's approval** |
-| A4 | Verification | **done 2026-12-18, waiting for the owner's approval** |
-| A5 | Finance | **done 2026-12-18, waiting for the owner's approval** |
-| A6 | Support and moderation | **done 2026-12-18, waiting for the owner's approval** |
-| A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | **done 2026-12-18, waiting for the owner's approval** |
-| A8 | Reports | **done 2026-12-18, waiting for the owner's approval** |
-| A9 | The admin and the phone together (cross-app checks) | **done 2026-12-18, waiting for the owner's approval** |
-| A10 | Hardening, accessibility and deployment | **done 2026-12-18, waiting for the owner's approval** |
+| A1 | Project foundation | **done 2026-12-17, approved by the owner 2026-12-19** |
+| A2 | Sign-in, session and roles | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A3 | The live layer and the home page | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A4 | Verification | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A5 | Finance | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A6 | Support and moderation | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A7 | Super Admin (admins, settings, broadcasts, audit log) and the live settings on the phone | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A8 | Reports | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A9 | The admin and the phone together (cross-app checks) | **done 2026-12-18, approved by the owner 2026-12-19** |
+| A10 | Hardening, accessibility and deployment | **done 2026-12-18, approved by the owner 2026-12-19** |
 
 Update this table at the end of each phase.
 
@@ -45,7 +45,7 @@ These rules exist so that every phase gives accurate, high-quality results. Read
 5. **One source of server state.** Server data lives in TanStack Query only, never copied into component state or a global store. Each feature defines its query keys in one place (`queryKeys.ts`). A mutation invalidates exactly the keys it changes.
 6. **Every screen has four states:** loading, empty, error (with Retry) and data. A list says what it shows and how many. Nothing is left blank or shows `undefined`.
 7. **Reason codes come from the backend.** Where an endpoint takes a `reasonCode` (an enum in `src/config/reasonCodes.js`), offer exactly that list with readable labels, never a free-text substitute.
-8. **Every admin action that changes something is explicit.** Approve, reject, suspend, ban, reverse, refund, force-cancel, deactivate, change a setting and broadcast each use a confirmation dialog that names what will change and for whom. A reason field is required when the backend requires one, and the button stays disabled until it is valid. The button shows progress and cannot be pressed twice. After success: a toast, the queue updates, and the audit log has the row (the backend writes it).
+8. **Every admin action that changes something is explicit.** Approve, reject, suspend, ban, reverse, refund, force-cancel, deactivate, change a setting and broadcast each use a confirmation dialog that names what will change and for whom. A reason field is required when the backend requires one, and the button stays enabled but, pressed with the reason empty or too short, shows "A reason is required." (owner decision D2, 2026-12-19). The button shows progress and cannot be pressed twice. After success: a toast, the queue updates, and the audit log has the row (the backend writes it).
 9. **Files are fetched with the token, never through the URL.** CliQ proofs, driver documents and ticket evidence are protected endpoints. Fetch them with the `Authorization` header, show them from an object URL (image or PDF), and revoke the URL when the viewer closes. Never put a token in a query string or log it. Each role sees only its own files (F23): Finance the CliQ proofs, Verification the driver documents, Support the ticket evidence.
 
 ### A-3. Quality

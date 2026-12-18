@@ -25,7 +25,7 @@ export const routes: Record<ScreenId, Route> = {
   otp: { kind: "auth" },
   forgot: { kind: "auth" },
   home: { kind: "tab" },
-  // the passenger's ride search (docs/PASSENGER_UI_PLAN.md): the pick-up and the drop-off on the full-screen map, then the day and the results
+  // the passenger's ride search (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up and the drop-off on the full-screen map, then the day and the results
   searchPickUp: { kind: "stack", title: ["Choose the pick-up", "اختر نقطة الانطلاق"] },
   searchDropOff: { kind: "stack", title: ["Choose the drop-off", "اختر الوجهة"] },
   rides: { kind: "stack", title: ["Find a ride", "ابحث عن رحلة"] },

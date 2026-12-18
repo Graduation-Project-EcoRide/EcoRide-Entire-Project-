@@ -18,7 +18,7 @@ import { MaintenanceBanner } from "../../notifications/MaintenanceBanner";
 const onTrip = (booking: Booking) => booking.ride.status === "in_progress" && (booking.status === "accepted" || booking.status === "on_board");
 
 /**
- * Passenger home (docs/PASSENGER_UI_PLAN.md), the driver's layout in the passenger's green: the available balance, the Find a ride
+ * Passenger home (docs/Archive/PASSENGER_UI_PLAN.md), the driver's layout in the passenger's green: the available balance, the Find a ride
  * action, then My bookings. The booking of a trip under way stands out and its Open goes to the trip map; the others open the
  * Booking. Ratings and past trips are in the Activity tab, conversations in the Messages tab.
  */

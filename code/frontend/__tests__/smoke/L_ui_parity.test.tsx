@@ -160,7 +160,7 @@ const SCREENS: [string, Nav][] = [
     await press(t("Verify", "تحقق"));
   }],
   ["home", atHome],
-  // the passenger's search steps (docs/PASSENGER_UI_PLAN.md): the pick-up picker with its address loaded, the drop-off picker,
+  // the passenger's search steps (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up picker with its address loaded, the drop-off picker,
   // then Find a ride with both places (the route loaded) before searching
   ["search-pick-up", async (l, t) => { await atHome(l, t); await pressRole("button", searchSteps.findRide(t)); await wait(450); }],
   ["search-drop-off", async (l, t) => { await atHome(l, t); await pressRole("button", searchSteps.findRide(t)); await wait(450); await press(searchSteps.confirmPickUp(t)); await wait(450); }],
@@ -209,7 +209,7 @@ const SCREENS: [string, Nav][] = [
     await typeInto(t("Seats", "المقاعد"), "2");
   }],
   ["requests", async (l, t) => { await atDriver(l, t); await press(t("Manage requests", "إدارة الطلبات")); }],
-  // the driver's Activity tab (it replaced the driver's Map tab; docs/DRIVER_UI_PLAN.md)
+  // the driver's Activity tab (it replaced the driver's Map tab; docs/Archive/DRIVER_UI_PLAN.md)
   ["activity", async (l, t) => { await atDriver(l, t); await openTab(tabs.activity(t)); }],
   ["conversation", async (l, t) => { await atHome(l, t); await openDriverChat(t); }],
   // the passenger's Messages: the drivers, and the requests waiting for an answer

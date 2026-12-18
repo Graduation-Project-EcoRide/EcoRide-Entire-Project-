@@ -1,5 +1,5 @@
 /**
- * Section C: Passenger flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md C1-C21 (the passenger UI of docs/PASSENGER_UI_PLAN.md). The booking handshake in depth is section Z.
+ * Section C: Passenger flow. Mirrors docs/SMOKE_TEST_CHECKLIST.md C1-C21 (the passenger UI of docs/Archive/PASSENGER_UI_PLAN.md). The booking handshake in depth is section Z.
  */
 import { describe, expect } from "@jest/globals";
 import { screen } from "@testing-library/react-native";

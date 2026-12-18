@@ -21,6 +21,8 @@ import {
   type Lang,
   type Tr,
 } from "../helpers";
+import { mockApi } from "../mockApi";
+import { driverRide, rideSummary } from "../apiFixtures";
 
 async function atDriverHome(lang: Lang, t: Tr) {
   await startApp(lang);
@@ -49,6 +51,29 @@ describe("E. Driver flow", () => {
     }
     expect(screen.queryByRole("tab", { name: t("Rides", "الرحلات") })).toBeNull();
     expect(screen.queryByRole("tab", { name: t("Map", "الخريطة") })).toBeNull();
+  });
+
+forLangs("E1b", "Switching to Passenger during a ride in progress asks first; Stay keeps Driver, Switch anyway goes on", async ({ lang, t }) => {
+    await atDriverHome(lang, t);
+    mockApi.on("GET /rides/mine", 200, { data: [rideSummary(driverRide({ status: "in_progress" }))], meta: { page: 1, pageSize: 20, hasMore: false } });
+    await openTab(tabs.settings(t));
+    await press(rows.switchRole(t));
+    expect(hasText(t("A ride is in progress", "هناك رحلة جارية"))).toBe(true);
+    expect(mockApi.calls("PATCH /me/mode")).toHaveLength(1);
+    await press(t("Stay as Driver", "البقاء كسائق"));
+    expect(hasText(t("A ride is in progress", "هناك رحلة جارية"))).toBe(false);
+    await press(rows.switchRole(t));
+    await press(t("Switch anyway", "بدّل على أي حال"));
+    expect(mockApi.calls("PATCH /me/mode")).toHaveLength(2);
+    expect(hasText(t("A ride is in progress", "هناك رحلة جارية"))).toBe(false);
+  });
+
+  forLangs("E1c", "Switching to Passenger with no ride in progress needs no confirmation", async ({ lang, t }) => {
+    await atDriverHome(lang, t);
+    await openTab(tabs.settings(t));
+    await press(rows.switchRole(t));
+    expect(hasText(t("A ride is in progress", "هناك رحلة جارية"))).toBe(false);
+    expect(mockApi.calls("PATCH /me/mode")).toHaveLength(2);
   });
 
   forLangs("E2", "Driver home shows the balance, the create button and no sample ride; no greeting header, no rating card", async ({ lang, t }) => {

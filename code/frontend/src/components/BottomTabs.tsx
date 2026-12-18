@@ -35,7 +35,7 @@ export function BottomTabs({
         { id: "settings", label: "Settings", labelAr: "الإعدادات", icon: "settings-outline", activeIcon: "settings" },
       ];
 
-  // the same four tabs for both roles (docs/PASSENGER_UI_PLAN.md); only Home differs
+  // the same four tabs for both roles (docs/Archive/PASSENGER_UI_PLAN.md); only Home differs
   // the active tab: mint with green for the passenger, teal with white for the driver (design/stitch-mockups)
   const accent = ACCENTS[driver ? "teal" : "green"];
   return (

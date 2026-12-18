@@ -168,7 +168,7 @@ describe("TR. The trip", () => {
     expect(mockLocation.watching()).toBe(false);
   });
 
-  forLangs("TR5b", "after End ride the driver is asked to rate each paid passenger, right there (docs/DRIVER_UI_PLAN.md)", async ({ lang, t }) => {
+  forLangs("TR5b", "after End ride the driver is asked to rate each paid passenger, right there (docs/Archive/DRIVER_UI_PLAN.md)", async ({ lang, t }) => {
     await atActiveRide(lang, t, [request({ id: 61, status: "on_board" })]);
     expect(hasText(t("Rate your trip with Nour Aziz", "قيّم رحلتك مع Nour Aziz"))).toBe(false);
     await press(t("End ride", "إنهاء الرحلة"));

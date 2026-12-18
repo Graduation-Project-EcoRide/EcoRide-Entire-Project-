@@ -7,7 +7,7 @@ import { useNavigation } from "../../state/NavigationContext";
 const PIN = { pickup: "green", dropoff: "teal" } as const;
 
 /**
- * Steps 1 and 2 of a ride search (docs/PASSENGER_UI_PLAN.md): the pick-up, then the drop-off, each chosen on the full-screen map
+ * Steps 1 and 2 of a ride search (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up, then the drop-off, each chosen on the full-screen map
  * (the driver's picker, in the passenger's green). The drop-off goes on to Find a ride (the day and the results); a place changed
  * from Find a ride returns there. Back returns to the step before, which still shows what was chosen there. A new place clears
  * the last results: they were for the old places.

@@ -38,7 +38,7 @@ Before a change is considered done: `npm run typecheck`, `npm run lint` and `npm
 
 - [docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md): the frontend-to-backend integration, phase by phase (progress, rules, decisions, changes for the requirements document).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is built (providers, state, navigation and every screen transition, bilingual layout, theme and role colours, tests).
-- [docs/DRIVER_UI_PLAN.md](docs/DRIVER_UI_PLAN.md) and [docs/PASSENGER_UI_PLAN.md](docs/PASSENGER_UI_PLAN.md): the redesign of the driver's and then the passenger's screens (the four tabs, Home, the steps on the map, Messages, Activity), with the reasons.
+- [docs/Archive/DRIVER_UI_PLAN.md](docs/Archive/DRIVER_UI_PLAN.md) and [docs/Archive/PASSENGER_UI_PLAN.md](docs/Archive/PASSENGER_UI_PLAN.md): the redesign of the driver's and then the passenger's screens (the four tabs, Home, the steps on the map, Messages, Activity), with the reasons.
 - [docs/DEFERRED_ISSUES.md](docs/DEFERRED_ISSUES.md): every issue found and not fixed, with a target.
 - [docs/SMOKE_TEST_CHECKLIST.md](docs/SMOKE_TEST_CHECKLIST.md): the manual checklist that the smoke tests mirror, section by section.
 - [docs/DEVICE_CHECKS.md](docs/DEVICE_CHECKS.md): what only a phone or an emulator can check (layout, keyboards, Back, screen readers, speed).

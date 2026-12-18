@@ -4,7 +4,7 @@ Everything that must be checked on a phone or an emulator because Jest cannot (l
 
 ## Passenger UI rework (2026-12-17)
 
-The passenger screens of [PASSENGER_UI_PLAN.md](PASSENGER_UI_PLAN.md). **Android emulator (Pixel 8, Expo Go, the agent)**, English, against the backend on `ecoride_test` with the real OSRM and Nominatim: done for the rows marked pass. The other columns are for the owner and a teammate. The older rows below that name the Rides or Map tab, the greeting or Ride history describe the app before this rework.
+The passenger screens of [PASSENGER_UI_PLAN.md](Archive/PASSENGER_UI_PLAN.md). **Android emulator (Pixel 8, Expo Go, the agent)**, English, against the backend on `ecoride_test` with the real OSRM and Nominatim: done for the rows marked pass. The other columns are for the owner and a teammate. The older rows below that name the Rides or Map tab, the greeting or Ride history describe the app before this rework.
 
 | # | Flow | Emulator EN | Emulator AR | iPhone | Notes |
 |---|---|---|---|---|---|
@@ -356,3 +356,4 @@ the notification and the state the app reads), the push (FCM) delivery, and the 
 Observation: after a suspension the sign-in screen shows the generic "Your session ended" text, not the reason or "your account is suspended".
 The roadmap's Part C says "the sign-in screen with the reason". The notification (`ACCOUNT_SUSPENDED`) does arrive first; the app signs out
 before showing it. Reported to the owner as a possible improvement (a mobile change), not changed.
+**Fixed 2026-12-19 (owner's yes):** the app remembers that notification (`src/notifications/useStoppedAccount.ts`) and the sign-in screen after the refusal says "Your account was suspended: <reason>" (or "banned"). Smoke tests U2c and U2d; repeated on the Pixel 8 emulator on 2026-12-19: works after a fresh sign-in.
