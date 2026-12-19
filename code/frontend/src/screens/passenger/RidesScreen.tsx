@@ -16,8 +16,6 @@ import { useAppState } from "../../state/AppStateContext";
 import { useNavigation } from "../../state/NavigationContext";
 import type { ScreenId } from "../../types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** The wider search (F55), in the backend's order: near the pick-up, near the drop-off, then the closest routes. */
 const NEARBY_GROUPS = [
   { type: "pickup", title: ["Passing near your pick-up", "تمر قرب نقطة انطلاقك"] },
@@ -27,8 +25,8 @@ const NEARBY_GROUPS = [
 
 /**
  * Find a ride (FR07, UC-03), step 3 of the search (docs/Archive/PASSENGER_UI_PLAN.md): the pick-up and the drop-off chosen on the map,
- * with the road route between them, each one changed on the map again; a day from today to 7 days ahead; then the rides that pass
- * near both. When none does, the closest rides going the passenger's way (F55), grouped as the backend orders them. The route is only
+ * with the road route between them, each one changed on the map again; a day and time from now to 7 days ahead (the same sheet as
+ * the driver's departure); then the rides that pass near both, that whole day, the nearest to the chosen time first. When none does, the closest rides going the passenger's way (F55), grouped as the backend orders them. The route is only
  * a preview of the passenger's own trip: the search itself matches the places, not this line.
  */
 export function RidesScreen() {
@@ -40,6 +38,11 @@ export function RidesScreen() {
   const { pickup, dropoff } = rideSearch;
   const planned = usePlannedRoute(pickup && dropoff ? [pickup, dropoff] : null);
   const row = rtl ? { flexDirection: "row-reverse" as const } : null;
+  // the search covers the whole day (the backend takes a date only); the chosen time orders that day's rides, nearest first
+  const lastDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7, 23, 55);
+  const target = rideSearch.date?.getTime();
+  const byTime = <T extends SearchItem>(items: T[]) =>
+    target === undefined ? items : [...items].sort((a, b) => Math.abs(Date.parse(a.departureAt) - target) - Math.abs(Date.parse(b.departureAt) - target));
 
   const doSearch = async () => {
     if (!pickup || !dropoff) {
@@ -104,13 +107,12 @@ export function RidesScreen() {
       </Card>
       <Card>
         <DateTimeField
-          label={tr("Day", "اليوم")}
+          label={tr("Day and time", "اليوم والوقت")}
           value={rideSearch.date}
           onChange={(date) => setRideSearch({ ...rideSearch, date })}
-          placeholder={tr("Today", "اليوم")}
+          placeholder={tr("Today, any time", "اليوم، أي وقت")}
           minimumDate={today}
-          maximumDate={new Date(today.getTime() + 7 * DAY_MS)}
-          dateOnly
+          maximumDate={lastDay}
         />
         <Button
           title={searching ? tr("Searching…", "جارٍ البحث…") : tr("Search rides", "ابحث عن رحلات")}
@@ -132,7 +134,7 @@ export function RidesScreen() {
               </Txt>
             </Card>
           ) : null}
-          {searchResult.rides.map((item) => (
+          {byTime(searchResult.rides).map((item) => (
             <RideCard key={item.rideId} item={item} onOpen={() => openRide(item)} />
           ))}
           {searchResult.rides.length === 0 && searchResult.alternativeTimes.length > 0 ? (
@@ -147,7 +149,7 @@ export function RidesScreen() {
             return (
               <View key={type} style={{ gap: 12 }}>
                 <SectionTitle title={tr(title[0], title[1])} />
-                {group.map((item) => <RideCard key={item.rideId} item={item} onOpen={() => openRide(item)} />)}
+                {byTime(group).map((item) => <RideCard key={item.rideId} item={item} onOpen={() => openRide(item)} />)}
               </View>
             );
           })}

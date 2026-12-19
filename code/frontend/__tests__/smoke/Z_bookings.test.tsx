@@ -26,6 +26,7 @@ import {
   mockApi,
   mockSockets,
   openTab,
+  pickDateTime,
   press,
   pressLabel,
   pressRole,
@@ -75,21 +76,39 @@ async function atDriverHome(lang: Lang, t: Tr) {
 }
 
 describe("Z. The booking handshake", () => {
-  forLangs("Z1", "search asks for the places and the day; the day dialog opens on today and ends 7 days ahead", async ({ lang, t }) => {
+  forLangs("Z1", "search asks for the places and the day; the day and time sheet (the driver's) runs from now to 7 days ahead", async ({ lang, t }) => {
     await atHome(lang, t);
     await searchRides(lang, t);
     const query = mockApi.calls("GET /rides/search")[0]?.query;
     expect(query).toEqual({ pickupLng: "35.9066", pickupLat: "31.964", dropoffLng: "35.873", dropoffLat: "32.014", date: "2026-12-12" });
-    // another day: the day wheel (alarm style) lists today and the 7 days after it, nothing beyond
-    const longDay = (iso: string) =>
-      new Intl.DateTimeFormat(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${iso}T12:00:00`));
-    await pressLabel(t("Day", "اليوم"));
-    expect(screen.getByLabelText(longDay("2026-12-19"))).toBeTruthy(); // day 7 ahead: the last row of the wheel
-    expect(screen.queryByLabelText(longDay("2026-12-20"))).toBeNull();
-    await pressLabel(longDay("2026-12-15"));
-    await press(t("Confirm", "تأكيد"));
+    // the same sheet as the driver's departure: day chips from today to 7 days ahead, nothing beyond, and the three wheels
+    const chip = (iso: string) =>
+      new Intl.DateTimeFormat(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", { weekday: "short", day: "numeric" }).format(new Date(`${iso}T12:00:00`));
+    const field = t("Day and time", "اليوم والوقت");
+    await pressLabel(field);
+    expect(screen.getByRole("radio", { name: chip("2026-12-19") })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: chip("2026-12-20") })).toBeNull();
+    // earlier than now today cannot be chosen
+    expect(screen.getByRole("radio", { name: t("Hour 9", "الساعة 9") })).toBeDisabled();
+    await press(t("Cancel", "إلغاء"));
+    await pickDateTime(t, field, new Date(2026, 11, 15, 18, 30));
     await press(t("Search rides", "ابحث عن رحلات"));
-    expect(mockApi.calls("GET /rides/search").at(-1)?.query.date).toBe("2026-12-15");
+    // the backend searches by day only: the time is not sent
+    expect(mockApi.calls("GET /rides/search").at(-1)?.query).toEqual({ ...query, date: "2026-12-15" });
+  });
+
+  forLangs("Z1d", "the chosen time orders that day's rides, the nearest first", async ({ lang, t }) => {
+    const named = (rideId: number, name: string, departureAt: string) => searchItem({ rideId, departureAt, driver: { ...searchItem().driver, fullName: name } });
+    mockApi.on("GET /rides/search", 200, {
+      data: { rides: [named(1, "Morning Driver", "2026-12-15T05:00:00.000Z"), named(2, "Evening Driver", "2026-12-15T15:00:00.000Z")], alternativeTimes: [], nearby: [] },
+    });
+    await atHome(lang, t);
+    await searchRides(lang, t);
+    const order = () => screen.getAllByText(/Morning Driver|Evening Driver/).map((node) => node.props.children);
+    expect(order()).toEqual(["Morning Driver", "Evening Driver"]); // no time chosen: the backend's order
+    await pickDateTime(t, t("Day and time", "اليوم والوقت"), new Date(2026, 11, 15, 17, 0));
+    await press(t("Search rides", "ابحث عن رحلات"));
+    expect(order()).toEqual(["Evening Driver", "Morning Driver"]);
   });
 
   forLangs("Z1b", "with nothing that day the later rides on the route are offered; with none at all it says so", async ({ lang, t }) => {

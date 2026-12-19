@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-EcoRide is an Expo / React Native (TypeScript, strict) app for a carpooling service (passenger and driver flows). It is connected to the backend in `code/backend`; every screen reads the server. The connection was built phase by phase in [docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md) (rules in its Part C, decisions in Part B, progress in Part F; Phases 1-12 done, the optional push Phase 13 waits for the owner's Firebase file). New work still follows its rules. Code is linted with ESLint (`npm run lint`) and tested with an automated Jest suite (see Tests).
+EcoRide is an Expo / React Native (TypeScript, strict) app for a carpooling service (passenger and driver flows). It is connected to the backend in `code/backend`; every screen reads the server. The connection was built phase by phase in [docs/INTEGRATION_ROADMAP.md](docs/INTEGRATION_ROADMAP.md) (rules in its Part C, decisions in Part B, progress in Part F; Phases 1-12 done; the optional push Phase 13 was cancelled by the owner on 2026-12-19, decision F59: notifications are in-app only). New work still follows its rules. Code is linted with ESLint (`npm run lint`) and tested with an automated Jest suite (see Tests).
 
 The earlier refactoring (branch `performance-refactoring`, merged into `main`) is recorded in [docs/REFACTORING_HISTORY.md](docs/REFACTORING_HISTORY.md). Open issues that were found but deliberately not fixed are tracked in [docs/DEFERRED_ISSUES.md](docs/DEFERRED_ISSUES.md). Read it before changing behavior. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the app is built, and [docs/REFACTORING_HISTORY.md](docs/REFACTORING_HISTORY.md) records what the phases changed.
 

@@ -357,3 +357,18 @@ Observation: after a suspension the sign-in screen shows the generic "Your sessi
 The roadmap's Part C says "the sign-in screen with the reason". The notification (`ACCOUNT_SUSPENDED`) does arrive first; the app signs out
 before showing it. Reported to the owner as a possible improvement (a mobile change), not changed.
 **Fixed 2026-12-19 (owner's yes):** the app remembers that notification (`src/notifications/useStoppedAccount.ts`) and the sign-in screen after the refusal says "Your account was suspended: <reason>" (or "banned"). Smoke tests U2c and U2d; repeated on the Pixel 8 emulator on 2026-12-19: works after a fresh sign-in.
+
+### Second hand pass (PENDING_WORK C5), 2026-12-19
+
+Android emulator (Pixel_8) in Expo Go, backend on a freshly seeded `ecoride_test`. This time the admin actions were done **on the admin
+website itself** (`npm run dev`, port 5173, driven in Chromium), and the phone was watched without touching it.
+
+| Row | What was done on the website | What the phone showed |
+|---|---|---|
+| Driver approval | Verification approved Nour Saleh's application | Settings changed at once from "Driver application · Waiting for review" to "Driver profile · Approved driver" and a Switch role row appeared; bell: "Your driver application was approved" (opens Driver profile, valid until 1 Dec 2027, the date the website gave); Switch role opened the driver home with "Create new ride" |
+| Vehicle change rejection | Verification rejected Omar Nasser's vehicle change ("The insurance is not valid") | The open Driver profile dropped the "waiting for review" box, kept the Toyota Prius and marked the two new documents Rejected; bell: "Your vehicle change was rejected: The insurance is not valid" |
+| Ticket status | Nour sent request #7 from Help & support; Support put it On hold (with a reason) | The open Support request screen went Open → On hold; bell: "Your request #7 was updated" |
+| Ticket resolution | Support resolved #7 with an answer | The same screen showed Resolved and the answer text; bell: "Your request #7 was resolved: ..." |
+| Settings change (G1) | Super Admin changed Driver minimum balance 5.00 → 7.50 | The open Driver profile changed to "keep at least 7.50 JOD" in about 10 s, without signing in again |
+
+All passed. Still not checked by hand: real push (FCM) delivery (needs C1) and an iPhone.

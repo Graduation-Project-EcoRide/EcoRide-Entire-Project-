@@ -19,7 +19,7 @@ EcoRide is an eco-friendly ride-sharing platform for Jordan (electric and hybrid
 | [MySQL Server](https://dev.mysql.com/downloads/mysql/) | 8.0 (8.4 also works) | the database |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | recent | the OSRM and Nominatim map containers |
 | [Git](https://git-scm.com) | any | cloning |
-| A Firebase project | | the service-account key for push notifications (the server will not start without the key file) |
+| A Firebase project (optional) | | not needed: the project sends no push notifications (decision F59); the server starts without it |
 | [Expo Go](https://expo.dev/go) on a phone, or an Android emulator / iOS simulator | for Expo SDK 58 | running the mobile app (an Expo Go for another SDK refuses the project) |
 | [k6](https://k6.io) | optional | the load test only |
 
@@ -43,7 +43,7 @@ Open `.env` (in the project root) and fill in the empty values:
 - `DB_USER` / `DB_PASSWORD`: your MySQL `root` account. `DB_APP_PASSWORD`: choose a password for the `ecoride_app` account that the setup script creates.
 - `MYSQL_BIN`: the full path of your `mysql` client (the example is the Windows default).
 - `JWT_USER_SECRET` and `JWT_ADMIN_SECRET`: two different random strings, at least 32 characters each. For example: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-- `FIREBASE_SERVICE_ACCOUNT_PATH`: path of your Firebase service-account JSON (see step 5).
+- `FIREBASE_SERVICE_ACCOUNT_PATH` (optional, leave it empty): path of a Firebase service-account JSON (see step 5).
 - `OTP_TRANSPORT=console` prints one-time codes in the server log (development).
 
 `.env` and the Firebase key are git-ignored. Never commit them.
@@ -79,9 +79,9 @@ docker compose up -d jordan-osrm jordan-nominatim
 
 Check them from `code/backend` with `npm run smoke:maps`. Next time just `docker compose up -d jordan-osrm jordan-nominatim` (or `docker start jordan-osrm jordan-nominatim`). The compose file creates the containers with the names and ports the backend expects (`OSRM_URL=http://localhost:5000`, `NOMINATIM_URL=http://localhost:8080`).
 
-### 5. Firebase (push notifications)
+### 5. Firebase (optional, skip it)
 
-In the [Firebase console](https://console.firebase.google.com) create a project, open **Project settings → Service accounts → Generate new private key**, save the JSON file as `firebase-service-account.json` in the project root (it is git-ignored) and put its path in `FIREBASE_SERVICE_ACCOUNT_PATH`. Check it with `npm run smoke:fcm` in `code/backend`.
+The delivered project has no push notifications (decision F59, 2026-12-19): the app shows its notifications while it is open. Skip this step. Only if push is wanted later: in the [Firebase console](https://console.firebase.google.com) create a project, open **Project settings → Service accounts → Generate new private key**, save the JSON file as `firebase-service-account.json` in the project root (it is git-ignored) and put its path in `FIREBASE_SERVICE_ACCOUNT_PATH`. Check it with `npm run smoke:fcm` in `code/backend`.
 
 ### 6. Run the backend
 
@@ -136,7 +136,7 @@ Sign in with a seed admin, for example `super`, `support`, `finance` or `verific
 
 ## Troubleshooting
 
-- **The server will not start:** it needs the Firebase key, both map URLs and both JWT secrets in `.env`.
+- **The server will not start:** it needs both map URLs and both JWT secrets in `.env`.
 - **`npm run smoke:maps` fails:** Docker Desktop is not running, or Nominatim is still importing. Check with `docker logs jordan-nominatim`.
 - **Tests fail after an interrupted run:** `npm run db:reset -- ecoride_test --seed`.
 - **The phone cannot reach the backend:** same Wi-Fi, correct LAN IP in `.env.local`, the Wi-Fi set to a **Private** network in Windows, and Windows Firewall must allow inbound TCP 3000 (the backend) and 8081 (Metro). After changing `.env.local`, restart Metro with `npx expo start --clear`.

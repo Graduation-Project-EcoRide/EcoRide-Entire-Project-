@@ -48,7 +48,7 @@ Rule from the owner: **follow the established backend decisions; where none exis
 | D5  | Support description             | 1–5000 characters (the backend's rule); the app's own 8-character minimum is dropped.                                                                                                                                                                                             | backend validation                                     |
 | D6  | Map display                     | `react-native-maps` with OpenStreetMap tiles and the © OpenStreetMap credit; routes and addresses from the backend (OSRM, Nominatim).                                                                                                                                             | Recommendation (X4 names OpenStreetMap; no Google key) |
 | D7  | Notifications screen            | The notifications received in this session, newest first, kept in memory; plus "needs action" items loaded from the backend (pending ratings, unpaid fares, pending requests).                                                                                                    | Recommendation (the backend stores no notifications)   |
-| D8  | Push                            | Android only, through a development build (optional Phase 13). No iPhone push (it needs a paid Apple account); in-app notifications arrive over the socket while the app is open.                                                                                                 | Recommendation (Expo Go cannot receive FCM pushes)     |
+| D8  | Push                            | **No push (owner, 2026-12-19, backend decision F59):** Phase 13 is cancelled. Notifications arrive in the app over the socket while it is open. (Before: Android push through a development build, no iPhone push.)                                                                                                 | Recommendation (Expo Go cannot receive FCM pushes)     |
 | D9  | Demo device pass                | Commit the Android emulator results already recorded in `docs/DEVICE_CHECKS.md`; the empty rows are run on the real app in Phase 12.                                                                                                                                          | Recommendation (those screens are being replaced)      |
 | D10 | Test data                       | Live tests and device checks use `ecoride_test` only, never `ecoride`.                                                                                                                                                                                                            | Project rule (CLAUDE.md)                               |
 | D11 | New packages                    | Approved as listed in Part D, each installed in its phase with `npx expo install`.                                                                                                                                                                                                | Recommendation                                         |
@@ -145,7 +145,7 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 6 and later device checks | Open Docker Desktop (the map containers run in it; it is not running now).                                                                                                    | A desktop app the user starts.                                                       |
 | 9                         | Only if background location does not work in Expo Go: approve a local Android development build (`npx expo run:android`, using the Android SDK and JDK 25 already installed). | A new way of running the app; a build failure may need the owner's machine settings. |
 | 12                        | The iPhone walk-through. On the PC: allow inbound TCP 3000 for Node.js on Private networks in Windows Defender Firewall.                                                      | Needs the phone, and administrator rights.                                           |
-| 13                        | Firebase console: add the Android app `com.ecoride.mobile` and download `google-services.json`.                                                                               | Needs the owner's Google account.                                                    |
+| 13                        | ~~Firebase console: add the Android app `com.ecoride.mobile` and download `google-services.json`.~~ Not needed: push dropped (F59).                                                                               | Needs the owner's Google account.                                                    |
 | Any                       | A question this file does not answer.                                                                                                                                         | Owner decision.                                                                      |
 
 ---
@@ -166,7 +166,7 @@ For awareness only: nothing has to be done now. The agent asks at the moment, wi
 | 10    | After the trip: pay, rate, history | done        | 2026-12-13    | smoke 836/836 (13 todo), live 59/59, typecheck, lint | Run without stopping (owner, 2026-12-13). Cash: both driver buttons shown (no field says the passenger confirmed) |
 | 11    | Safety and support                 | done        | 2026-12-13    | smoke 854/854 (13 todo), live 62/62, perf 16/16, typecheck, lint | Run without stopping (owner, 2026-12-13). No-show dispute: the server checks the 48-hour window (no `disputeUntil` field) |
 | 12    | Final pass                         | done        | 2026-12-13    | smoke 856/856 (13 todo), live 69/69, perf 16/16, typecheck, lint, api:check | Run without stopping (owner, 2026-12-13). The emulator pass is done; the iPhone and physical-Android rows are the owner's (DEVICE_CHECKS, "Integration final pass") |
-| 13    | Push notifications (optional)      | blocked     |               |        | Waits for the owner's `google-services.json` (Part E, row 13) and a development build; never blocks Phase 12 |
+| 13    | Push notifications (optional)      | cancelled   |               |        | Cancelled by the owner on 2026-12-19 (F59): no push; in-app notifications only |
 
 **Report after every phase:**
 
@@ -793,6 +793,8 @@ What a second look at Phases 1 to 6 and at common practice for joining a mobile 
 ---
 
 ## Phase 13 (optional). Push notifications
+
+> **Cancelled (owner, 2026-12-19, backend decision F59).** The delivered app has no push notifications; it shows them in the app while it is open. The steps below are kept only as a record, in case push is wanted later.
 
 **Goal.** Real FCM pushes on Android with tap-to-open (UC-11, M8). Can run any time after Phase 2. If the owner's Firebase step is not ready, skip it: Phase 12 lists push as remaining outside work.
 

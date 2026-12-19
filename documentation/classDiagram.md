@@ -18,6 +18,9 @@ classDiagram
         +resetPassword() void
         +updateProfile() void
         +switchMode() void
+        +changePassword(current, new) void
+        +changePhone(newPhone) void
+        +logoutAllDevices() void
         +deleteAccount() void
         +requestTopUp(amount, cliqRef, proof) void
         +requestWithdrawal(amount, cliqAlias) void
@@ -31,6 +34,7 @@ classDiagram
         +String vehicleType
         +int seatCapacity
         +Date reverificationDate
+        +Vehicle pendingVehicle
         +applyAsDriver() void
         +submitRenewal() void
         +changeVehicle() void
@@ -119,11 +123,10 @@ classDiagram
         +String category
         +String priority
         +String description
-        +Location location
+        +String evidence
         +String status
         +String resolution
         +submit() void
-        +triggerSOS() void
         +merge(ticket) void
         +resolve(resolution) void
     }
@@ -133,12 +136,14 @@ classDiagram
         +String username
         +String passwordHash
         +String role
+        +boolean isActive
         +login() boolean
         +manageUser(user, action) void
         +forceCancelRide(ride, reason) void
         +updateSettings() void
         +generateReport(type, period) void
         +sendBroadcast() void
+        +manageAdmins(admin, action) void
     }
 
     class AuditLog {

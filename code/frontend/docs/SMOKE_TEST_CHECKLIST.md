@@ -283,7 +283,7 @@ Needs the backend on the test database (README, Backend). Notifications are caus
 
 | # | Steps | Expected | EN | AR | Notes |
 |---|---|---|---|---|---|
-| Z1 | Rides: two places and a day (today to 7 days ahead), Search | The rides of that day; with none, the later ones on the route, or "No rides found" | | | |
+| Z1 | Rides: two places and a day and time (the driver's departure sheet, from now to 7 days ahead), Search | The rides of that day, the nearest to the chosen time first; with none, the later ones on the route, or "No rides found" | | | |
 | Z2 | Ride details, then "Request to join" | The request is sent with the two places and the way to pay; each refusal is explained; a low balance links to the wallet | | | |
 | Z3 | The Booking screen | Pending with the time left; accepted with the plate and "Message driver"; rejected, expired or cancelled with the reason | | | |
 | Z4 | The driver answers (API) while the Booking is open | It changes by itself; also after the connection comes back and on returning to the app | | | |

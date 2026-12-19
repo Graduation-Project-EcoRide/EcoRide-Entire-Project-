@@ -349,74 +349,10 @@ function DateTimeSheet({
 }
 
 /**
- * The sheet for a day only within a short range (the passenger's search: today up to 7 days ahead): the same alarm style with
- * one wheel of days, the choice in large type above it, then Confirm. Every day of the range is allowed.
- */
-function DaySheet({
-  title,
-  initial,
-  first,
-  last,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  initial: Date;
-  first: Date;
-  last: Date;
-  onConfirm: (day: Date) => void;
-  onClose: () => void;
-}) {
-  const { tr, rtl } = useLocale();
-  const accent = useAccent();
-  const row = rtl && { flexDirection: "row-reverse" as const };
-  const count = Math.round((startOfDay(last).getTime() - startOfDay(first).getTime()) / DAY_MS) + 1;
-  const all = Array.from({ length: Math.max(count, 1) }, (_, i) => addDays(startOfDay(first), i));
-  const [day, setDay] = useState(() => all.find((d) => sameDay(d, initial))?.getTime() ?? (all[0] as Date).getTime());
-  const items: WheelItem<number>[] = all.map((d) => ({ value: d.getTime(), text: dayLabel(d, tr, rtl), label: longDay(d, rtl), enabled: true }));
-
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={{ flex: 1 }} accessibilityLabel={tr("Close", "إغلاق")} onPress={onClose} />
-        <View style={styles.sheet} accessibilityViewIsModal>
-          <View style={styles.handle} />
-          <View style={[styles.headRow, row]}>
-            <Txt size={16} weight="800" style={{ flex: 1 }}>{title}</Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel={tr("Close", "إغلاق")} onPress={onClose} hitSlop={10}>
-              <AppIcon name="close" color={palette.muted} size={24} />
-            </Pressable>
-          </View>
-
-          <View style={[styles.summary, { backgroundColor: accent.soft }]}>
-            <Txt size={22} weight="800" color={accent.main}>{longDay(new Date(day), rtl)}</Txt>
-          </View>
-
-          <View style={styles.wheels}>
-            <View pointerEvents="none" style={[styles.band, { backgroundColor: accent.soft }]} />
-            <Wheel group={tr("Day", "اليوم")} items={items} value={day} onChange={setDay} />
-          </View>
-
-          <View style={[styles.actions, row]}>
-            <View style={{ flex: 1 }}>
-              <Button title={tr("Cancel", "إلغاء")} secondary onPress={onClose} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button title={tr("Confirm", "تأكيد")} onPress={() => onConfirm(new Date(day))} />
-            </View>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-/**
- * A date and time (a CliQ transfer time, a ride's departure), or with `dateOnly` just a date (a licence's expiry, the day of a
- * search). On Android a date and time opens EcoRide's own sheet (day chips and three alarm-style wheels: hour, 5-minute steps,
- * AM / PM; anything outside `minimumDate` / `maximumDate` cannot be chosen; "Other date" is the system calendar). A date alone
- * within a month (both limits given, as in the search) opens the same style with one wheel of days; a far date (a licence's
- * expiry) opens the system calendar. iOS shows the compact inline picker. The screen's own checks still decide.
+ * A date and time (a CliQ transfer time, a ride's departure, the time of a ride search), or with `dateOnly` just a date (a
+ * licence's expiry). On Android a date and time opens EcoRide's own sheet (day chips and three alarm-style wheels: hour, 5-minute
+ * steps, AM / PM; anything outside `minimumDate` / `maximumDate` cannot be chosen; "Other date" is the system calendar), in the
+ * role's colour. A date alone opens the system calendar. iOS shows the compact inline picker. The screen's own checks still decide.
  */
 export function DateTimeField({
   label,
@@ -440,11 +376,8 @@ export function DateTimeField({
   const [open, setOpen] = useState(false);
   const limits = { ...(maximumDate ? { maximumDate } : {}), ...(minimumDate ? { minimumDate } : {}) };
 
-  // a day within a month, with both ends known (the search): the wheel of days
-  const shortRange = dateOnly && minimumDate && maximumDate && (startOfDay(maximumDate).getTime() - startOfDay(minimumDate).getTime()) / DAY_MS <= 31;
-
   const openAndroid = () => {
-    if (!dateOnly || shortRange) {
+    if (!dateOnly) {
       setOpen(true);
       return;
     }
@@ -481,19 +414,7 @@ export function DateTimeField({
           <AppIcon name="chevron-down" color={palette.placeholder} size={18} />
         </Pressable>
       )}
-      {open && shortRange && minimumDate && maximumDate ? (
-        <DaySheet
-          title={label}
-          initial={value ?? minimumDate}
-          first={minimumDate}
-          last={maximumDate}
-          onClose={() => setOpen(false)}
-          onConfirm={(day) => {
-            setOpen(false);
-            onChange(day);
-          }}
-        />
-      ) : open ? (
+      {open ? (
         <DateTimeSheet
           title={label}
           initial={value && (!minimumDate || value >= minimumDate) && (!maximumDate || value <= maximumDate) ? value : startValue(minimumDate, maximumDate)}

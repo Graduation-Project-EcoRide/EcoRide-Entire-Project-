@@ -41,7 +41,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-31 | Two `eslint-disable-next-line` lines (`useOtpTimer`, `AppStateContext`) | Revisit with React Compiler or a timer/state change | Low |
 | DI-32 | Screen elements nothing supports (not in the backend or X4): e-mail, two-factor switch, Active sessions, Vehicle year, the Safety support category. **Phase 3 removed e-mail, two-factor and Active sessions** (Active sessions became "Log out on all devices"); Vehicle year went in Phase 5 (done) and the Safety category goes in Phase 11 | Integration Phases 5, 11 (decision D4) | Medium |
 | DI-33 | The backend keeps no list of notifications: the Notifications screen can only show what arrived while the app was open: **resolved by design** (D7), the list is this session's notifications | Done (integration Phase 2) | n/a |
-| DI-34 | Expo Go limits: no FCM push on Android, background location limited (the backend needs it to start a ride) | Integration Phases 9 and 13 (decision D8) | Medium |
+| DI-34 | Expo Go limits: background location limited (the backend needs it to start a ride). The push part is void: push was dropped (F59, 2026-12-19) | Integration Phase 9 (decision D8) | Medium |
 | DI-35 | Security > Change password was a preview (a real reset would end the session): **resolved**, it uses `POST /me/password` (F51) and stays signed in | Done (integration Phase 3) | n/a |
 | DI-36 | Pull to refresh on the Wallet is built (`PageScroll` `onRefresh`) but not verified: no Jest test can pull the scroll view and the Phase 4 device check skipped it | Phase 5 device check | Low |
 | DI-37 | Map tiles blocked by OpenStreetMap on the device: **resolved**, the tiles come through the backend tile proxy (B30, F53) | Done (integration Phase 9) | n/a |
@@ -337,8 +337,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 ## DI-34: what Expo Go cannot do
 
 - **Description:** `getDevicePushTokenAsync` (the native FCM token the backend needs) does not work in Expo Go on Android, and push on iOS needs a paid Apple account. Background location is limited in Expo Go, and `POST /rides/{id}/start` requires `backgroundLocationGranted: true`.
-- **Decision:** D8: an Android development build for push (optional Phase 13); background location is proven first in Expo Go in Phase 9, with the same development build as the fallback.
-- **Target phase:** integration Phases 9 and 13.
+- **Decision:** push: none (owner, 2026-12-19, backend decision F59; Phase 13 cancelled), so the FCM limit no longer matters. Background location is proven first in Expo Go in Phase 9, with the same development build as the fallback.
+- **Target phase:** integration Phase 9.
 - **Priority:** Medium.
 
 ## DI-35: Change password from Security is still a preview

@@ -12,7 +12,7 @@ Requirements:
 
 - **Node.js 24** and **MySQL 8.0** with the databases `ecoride` and `ecoride_test` and the `ecoride_app` account (see `code/DataBase/README.md`).
 - **The two map containers** running (Docker): OSRM for routes at `OSRM_URL` (default `http://localhost:5000`) and Nominatim for addresses at `NOMINATIM_URL` (default `http://localhost:8080`). Check them with `npm run smoke:maps`. The server will not start without both URLs; ride creation, the route preview and address search need the containers.
-- **A Firebase service-account file** for push notifications (`FIREBASE_SERVICE_ACCOUNT_PATH`). Check it with `npm run smoke:fcm`.
+- **Optional, not needed:** a Firebase service-account file (`FIREBASE_SERVICE_ACCOUNT_PATH`). The project sends no push notifications (F59); without the file the server starts and push is simply off.
 - **k6** only for the load test (`load/`).
 
 ```
@@ -37,7 +37,7 @@ Settings come from the `.env` file at the **project root**. `.env.example` (also
 | `MYSQL_BIN` | none | Path of the `mysql` client, for the rebuild scripts |
 | `OSRM_URL`, `NOMINATIM_URL` | none (required) | The self-hosted routing and address services, without a trailing slash |
 | `TILE_UPSTREAM_URL`, `TILE_USER_AGENT` | OpenStreetMap's tile server, `EcoRide-tile-proxy/1.0` | The map tile proxy (F53): where tiles come from (a URL with `{z}`, `{x}`, `{y}`) and the User-Agent sent there. For production add a contact to the User-Agent, as the OSM tile policy asks |
-| `FIREBASE_SERVICE_ACCOUNT_PATH` | none (required to start the server) | The Firebase key file for push notifications: absolute, or relative to the project root; the file stays out of git |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` | none (optional: without it push is off, F59) | The Firebase key file for push notifications: absolute, or relative to the project root; the file stays out of git |
 | `OTP_TRANSPORT` | `console` | `console` prints one-time codes in the server log (development only; refused in production), `whatsapp` uses the WhatsApp Cloud API (phase B27) |
 | `SCHEDULER_ENABLED` | `true` | `false` turns the scheduled jobs off |
 | `UPLOAD_DIR` | `code/backend/storage` | Where private files (photos, documents, CliQ proofs, ticket evidence) are kept; absolute, or relative to `code/backend` |
@@ -96,7 +96,7 @@ It refuses when an active Super Admin already exists. On PowerShell set the vari
 
 - **Socket.io** runs on the same port, path `/socket.io`. Clients connect with `auth: { token }` (the same JWT as REST). Events, rooms and payloads are in `docs/socket-events.md`.
 - **Push:** every user notification goes out twice: a socket event `notification` and, when the user registered a device token, an FCM push with the body `"<English> · <Arabic>"`. Failed pushes are retried after 1 s, 5 s and 30 s; a token FCM calls invalid is cleared. The text for each type is in `src/notifications/catalog.js`.
-- **Firebase:** put the service-account JSON path in `FIREBASE_SERVICE_ACCOUNT_PATH` (absolute, or relative to the project root; the file stays out of git). The server will not start without it. Check it with `npm run smoke:fcm`, which runs a validate-only send (nothing is delivered).
+- **Firebase:** put the service-account JSON path in `FIREBASE_SERVICE_ACCOUNT_PATH` (absolute, or relative to the project root; the file stays out of git). Optional since F59 (2026-12-19: no push in the delivered project): without it the server starts and sends no push. Check it with `npm run smoke:fcm`, which runs a validate-only send (nothing is delivered).
 - **The apps must register the native FCM token** (`getDevicePushTokenAsync()` in `expo-notifications`), not an Expo push token.
 - **Code rule:** services return `notifications`; controllers call `req.deps.notifier.dispatch(items)` after the transaction commits and do not wait for it.
 

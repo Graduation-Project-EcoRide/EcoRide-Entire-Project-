@@ -16,9 +16,10 @@ const { createApp } = require('./app');
 function start() {
   const config = appConfig();
   const logger = createLogger(config.logLevel);
-  if (!config.firebaseServiceAccountPath) throw new Error('FIREBASE_SERVICE_ACCOUNT_PATH is required: the server sends push notifications through Firebase.');
-
-  const pushSender = createFcmSender({ serviceAccountPath: config.firebaseServiceAccountPath });
+  // F59: the delivered project sends no push notifications (the app gets its notifications over Socket.io while it is open).
+  // A Firebase key is therefore optional: without it the notifier simply skips the push step.
+  const pushSender = config.firebaseServiceAccountPath ? createFcmSender({ serviceAccountPath: config.firebaseServiceAccountPath }) : null;
+  if (!pushSender) logger.info('No FIREBASE_SERVICE_ACCOUNT_PATH: push notifications are off (F59); in-app notifications still work');
   const notifier = createNotifier({ pool, pushSender, logger, clock: realClock });
   const deps = {
     pool, clock: realClock, config, logger, pushSender, notifier,
