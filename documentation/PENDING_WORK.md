@@ -81,22 +81,15 @@ No other backend, database, mobile or admin task is missing.
 - **Left:** one session with a real screen reader (NVDA or VoiceOver).
 - **Source:** `Archive/admin-roadmap.md` A10.
 
-### C5. Admin and phone together (A9) 🟡
-
-- **Done:** 17 admin actions proved by automated tests on a real backend. Two hand passes on the Android emulator:
-  - 2026-12-18: top-up approval, force-cancel, maintenance banner, suspension, reinstatement.
-  - 2026-12-19, using the admin website itself: driver approval, vehicle change rejection, ticket status, ticket resolution, settings change. All passed.
-- **Left:** the same checks on an iPhone. (Push delivery is no longer needed: F59.)
-- **Source:** `Archive/admin-roadmap.md` A9; `code/frontend/docs/DEVICE_CHECKS.md`.
-
 ### C6. Device checks of the mobile app 🟡
 
 - **Done:** Android emulator (Pixel 8, Expo Go), English and part of Arabic. 882 smoke tests and 69 live tests.
 - **Left:**
   - iPhone (owner): DEVICE_CHECKS parts A, R, I, J, D and rows P1–P12.
   - A real Android phone (teammate), DI-20: RTL, keyboards, hardware Back, screen readers, startup, measurements D1–D9.
-  - Needs a real device: P10 full trip with GPS, P11 Share sheet, P12 Wallet pull to refresh (DI-36).
-  - DI-08: iOS check of the logout overlay. DI-05, DI-06, DI-18: Android not yet checked.
+  - Needs a real device: P10 full trip with GPS. (P11 Share sheet and P12 Wallet pull to refresh passed on the Android emulator, 2026-12-19.)
+  - DI-08: iOS check of the logout overlay.
+  - DI-05, DI-06, DI-18 (Arabic layout): now also checked on the Android emulator (2026-12-19), so only a real Android phone is left for them.
 - **Source:** `code/frontend/docs/DEVICE_CHECKS.md`, `DEFERRED_ISSUES.md`.
 
 ---
@@ -168,7 +161,7 @@ Only the owner edits this file. It was last saved 2026-11-30, so none of the dec
 
 - **Meta developer account and WhatsApp credentials (M7)** → B1
 - **A server and a host name** → B2, C3 (Oracle refused the card; another provider is needed)
-- **An iPhone, and a teammate's real Android phone** → C5, C6
+- **An iPhone, and a teammate's real Android phone** → C6
 - **The edits to `EcoRide x4.docx`** → section 4
 
 ---
@@ -199,6 +192,7 @@ Kept so nobody redoes them.
 
 ### Done on 2026-12-19
 
+- ✅ **C5. Admin and phone together (A9).** 17 admin actions proved by automated tests on a real backend, plus two hand passes on the Android emulator (2026-12-18 and 2026-12-19, the second using the admin website itself): top-up approval, force-cancel, maintenance banner, suspension, reinstatement, driver approval, vehicle change rejection, ticket status and resolution, settings change. All passed. Push delivery is not needed (F59). An iPhone was not tested; that gap stays in C6. Source: `Archive/admin-roadmap.md` A9; `code/frontend/docs/DEVICE_CHECKS.md`.
 - ✅ **C2.** A user suspended or banned while signed in now sees the reason on the sign-in screen (`src/notifications/useStoppedAccount.ts`; tests U2c, U2d; checked on the emulator).
 - ✅ **C7.** The leftover `sos: 'Emergency'` label was removed from the admin website.
 - ✅ **D1.** Admin phases A1–A10 approved.

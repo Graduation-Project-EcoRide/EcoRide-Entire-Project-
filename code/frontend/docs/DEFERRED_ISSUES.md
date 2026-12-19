@@ -12,8 +12,8 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-02 | Auth back arrow has no accessibility label | **Fixed in Phase 2A (first task)** | Medium |
 | DI-03 | npm audit: 23 findings (1 critical, 21 moderate, 1 low), none shipped: **resolved** (critical, low and 1 moderate fixed in range; 20 moderate dev-tooling findings accepted, see `docs/REFACTORING_HISTORY.md`) | Done (Phase 5-2) | n/a |
 | DI-04 | BackHandler effect re-subscribes every render: **resolved** (`useAndroidBack`, one subscription) | Done (Phase 2F-3) | n/a |
-| DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre); Android unverified | Done on iOS; Android in DI-20 | High |
-| DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context); Android unverified | Done in Phase 2D-4 | n/a |
+| DI-05 | RTL double flip: **fixed and verified on iOS device** (option A, Phase 2C-pre) and **on the Android emulator** (2026-12-19: Settings, Home, booking cards, Sign up in Arabic all mirrored once) | Done | High |
+| DI-06 | `Txt` without `rtl` (I9): **resolved, verified on iOS device** (`Txt` takes the language from the context) and on the Android emulator (2026-12-19) | Done in Phase 2D-4 | n/a |
 | DI-07 | Unlocalized fixtures and inline strings | Backlog after Phase 6 | Low |
 | DI-08 | Logout overlay is not a `Modal`: **resolved** by accessibility isolation, no `Modal` (iOS check by Amr pending) | Done (Phase 3-7) | n/a |
 | DI-09 | Requests screen highlights no tab: **resolved** (the driver's Home tab is highlighted) | Done (Phase 3-6) | n/a |
@@ -25,7 +25,7 @@ Issues found during the audit and Phases 0–1 that are intentionally **not fixe
 | DI-15 | `expo` was behind the SDK 58 expectation: **resolved**, `expo@~58.1.0` installed, `expo-doctor` 20/20 | Done (Phase 6-1) | n/a |
 | DI-16 | TypeScript strictness gaps: **resolved** (strict flags on, `Txt` style typed) | Done (Phase 5) | n/a |
 | DI-17 | One-off colors hardcoded: **resolved**, 31 hex and 3 `rgba` literals are now theme tokens with the same values (golden unchanged) | Done (Phase 5-5) | n/a |
-| DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A); Android unverified | Done on iOS; Android in DI-20 | High |
+| DI-18 | Auth header misaligned in Arabic (I6): **fixed and verified on iOS device** (by option A) and on the Android emulator (2026-12-19: Sign up title and back arrow on the right) | Done on iOS; Android in DI-20 | High |
 | DI-19 | Chat bubbles in Arabic (I10): **closed, not reproducible on device** | Closed | n/a |
 | DI-20 | Android device run of the manual checklist (sections I and J, hardware Back, auth keyboard, logout dialog) not done: a teammate runs it on a physical Android phone with Expo Go | Phase 6 (the one final device pass; moved from Phase 3 by decision 2026-12-02) | Medium |
 | DI-21 | Input-rule gaps pinned by the K tests: **resolved** (login password, top-up amount, seats, documents) | Done (Phase 3-2 to 3-5) | n/a |

@@ -33,8 +33,8 @@ The device pass of the connected app. **Android emulator (Pixel 8, Expo Go, the 
 | P8 | Switch role from Settings, then back: the drafts of the support form are kept; passenger light green, driver teal | pass | pass | | rule 13 |
 | P9 | Language switch and back: the screens follow at once | pass | pass | | |
 | P10 | The whole trip on a device (start, the passenger's live map, arrived, on board, drop-off, pay, rate) | | | | Needs a GPS fix: run on a phone (the emulator gives none in Expo Go); `live/tools/shift-ride.cjs` moves a seed ride into its start window. The same flow passes end to end in `live/journeys.test.ts` |
-| P11 | Share trip (passenger, accepted booking): the share sheet with the driver, vehicle, plate, route and arrival | | | | SF5 is automated; check the sheet on a phone |
-| P12 | Pull to refresh on the Wallet (DI-36) | | | | |
+| P11 | Share trip (passenger, accepted booking): the share sheet with the driver, vehicle, plate, route and arrival | pass | | | SF5 is automated. Android emulator 2026-12-19: the system sheet showed driver, vehicle, plate, route and expected arrival |
+| P12 | Pull to refresh on the Wallet (DI-36) | pass | | | Android emulator 2026-12-19: balance changed in the database to 11.90, the screen kept 10.90 until a pull down, then showed 11.90 |
 
 **Found in this pass:** nothing failing. One point for the owner (proposed, not done): the role can be switched while the driver's ride is in progress; the ride continues on the server, but the driver no longer sees the Active ride screen until they switch back. A confirmation before switching during a ride would avoid a mistaken tap.
 
